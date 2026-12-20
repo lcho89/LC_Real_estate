@@ -107,6 +107,12 @@ On Windows, the whole refresh is one command:
 .\Fetch-UraData.ps1 -Key YOUR_ACCESS_KEY
 ```
 
+Add `-Deploy` to fetch **and** publish to Netlify in the same run:
+
+```powershell
+.\Fetch-UraData.ps1 -Key YOUR_ACCESS_KEY -Deploy
+```
+
 Elsewhere, generate a token first
 (`GET https://eservice.ura.gov.sg/uraDataService/insertNewToken/v1` with header
 `AccessKey: <your-key>`), then run
@@ -126,9 +132,29 @@ header range and the Year filter extend on their own as new transactions arrive.
 
 ### Deploying to Netlify
 
+**One command** (Windows). Needs [Node.js](https://nodejs.org), then a one-time
+`npm install -g netlify-cli` and `netlify login`:
+
+```powershell
+.\Fetch-UraData.ps1 -Key YOUR_ACCESS_KEY -Deploy
+```
+
+`-Deploy` uploads a staging copy holding only `index.html` and `ura_data.js`, so the
+fetch script and anything else in the folder stay local. Pass `-Site <name>` to publish
+somewhere other than the default site. For an unattended run, set `NETLIFY_AUTH_TOKEN`
+instead of logging in.
+
+**By hand**, to update an existing site:
+
 1. Run the fetch script to generate `ura_data.js`
-2. Drag the folder containing both `index.html` and `ura_data.js` onto https://app.netlify.com/drop
-3. Share the generated URL — anyone can view it without needing Python or an API key
+2. Open [app.netlify.com](https://app.netlify.com), open the site, go to the **Deploys** tab
+3. Drag the folder containing both `index.html` and `ura_data.js` onto that page's drop zone
+
+Use the Deploys tab, not https://app.netlify.com/drop — the generic Drop page creates a
+*new* site at a *new* URL rather than updating the existing one.
+
+After either route, hard-refresh with **Ctrl+F5**: Netlify's CDN and the browser both cache
+`ura_data.js`, and a stale copy looks exactly like a failed deploy.
 
 ---
 

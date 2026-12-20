@@ -27,12 +27,30 @@
     Which batches to fetch. Defaults to all four (1,2,3,4). Accepts -Batches 1,2
     from inside a PowerShell session as well as -Batches "1,2" via pwsh -File.
 
+.PARAMETER Deploy
+    After saving the data, publish index.html and ura_data.js to Netlify using
+    the Netlify CLI. One-time setup: install Node.js, then
+    `npm install -g netlify-cli` and `netlify login`.
+
+    Only those two files are uploaded - this script and anything else in the
+    folder stay local.
+
+    For an unattended run, set the NETLIFY_AUTH_TOKEN environment variable
+    instead of logging in; the CLI picks it up on its own.
+
+.PARAMETER Site
+    Netlify site to publish to with -Deploy. Defaults to singaporeproperty20-26.
+
 .EXAMPLE
     .\Fetch-UraData.ps1 -Key xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
     Generates today's token automatically, then fetches all four batches.
 
 .EXAMPLE
     .\Fetch-UraData.ps1 -Key YOUR_KEY -Token TODAYS_TOKEN -Out ura_data.js
+
+.EXAMPLE
+    .\Fetch-UraData.ps1 -Key YOUR_KEY -Deploy
+    Fetches the data and publishes the dashboard to Netlify in one go.
 
 .NOTES
     URA API registration (free): https://eservice.ura.gov.sg/maps/api/
@@ -44,7 +62,9 @@ param(
     [string]   $Key,
     [string]   $Token,
     [string]   $Out     = 'ura_data.js',
-    [string[]] $Batches = @('1', '2', '3', '4')
+    [string[]] $Batches = @('1', '2', '3', '4'),
+    [switch]   $Deploy,
+    [string]   $Site    = 'singaporeproperty20-26'
 )
 
 Set-StrictMode -Version Latest
@@ -476,9 +496,94 @@ try {
 
 Write-Host ('  Saved {0:N0} records -> {1}' -f $allRecords.Count, $outPath) -ForegroundColor Green
 Write-Host ''
+
+# ─────────────────────────────────────────────
+#  Publish to Netlify  (-Deploy)
+# ──────────────────────────────────────────────
+
+$published  = $false
+$dataName   = [System.IO.Path]::GetFileName($outPath)
+$siteDir    = Split-Path -Parent $outPath
+$indexPath  = Join-Path $siteDir 'index.html'
+
+if ($Deploy) {
+    $netlifyExe = $null
+    # npm lays down netlify.cmd next to a .ps1 shim. Prefer the .cmd: calling the
+    # .ps1 from inside a script does not set $LASTEXITCODE, so a failed deploy
+    # would look like a successful one.
+    foreach ($candidate in 'netlify.cmd', 'netlify') {
+        $found = Get-Command $candidate -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($found) { $netlifyExe = $found.Source; break }
+    }
+
+    if (-not (Test-Path -LiteralPath $indexPath)) {
+        Write-Host '  Not published: index.html is not in this folder.' -ForegroundColor Yellow
+        Write-Host "   Looked in $siteDir"
+        Write-Host '   Put index.html beside the data file, then re-run with -Deploy.'
+        Write-Host ''
+    }
+    elseif (-not $netlifyExe) {
+        Write-Host '  Not published: the Netlify CLI is not installed.' -ForegroundColor Yellow
+        Write-Host '   Your data is saved; only the publish step was skipped.'
+        Write-Host ''
+        Write-Host '   One-time setup (needs Node.js from https://nodejs.org):'
+        Write-Host '     npm install -g netlify-cli'
+        Write-Host '     netlify login'
+        Write-Host ''
+        Write-Host '   Or publish by hand: app.netlify.com, open the site, Deploys tab,'
+        Write-Host '   then drag this folder onto the drop zone.'
+        Write-Host ''
+    }
+    else {
+        # Upload a staging copy holding only the two files the site needs.
+        # Deploying the working folder itself would also publish this script and
+        # anything else sitting in it, up to and including a stray note with the
+        # Access Key in it.
+        $stage = Join-Path ([System.IO.Path]::GetTempPath()) ('ura-deploy-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $stage -Force | Out-Null
+        try {
+            Copy-Item -LiteralPath $indexPath -Destination (Join-Path $stage 'index.html')
+            Copy-Item -LiteralPath $outPath   -Destination (Join-Path $stage $dataName)
+
+            Write-Host '  Publishing to Netlify ...'
+            Write-Host "   Site      : $Site"
+            Write-Host "   Uploading : index.html, $dataName"
+            Write-Host ''
+
+            # No thousands separator: netlify.cmd is a batch file, and a comma inside an
+            # argument is a delimiter to cmd.exe if the quoting ever comes apart.
+            $message = 'URA data {0} - {1} records' -f $fetchedAt, $allRecords.Count
+            & $netlifyExe deploy --prod --no-build --dir $stage --site $Site --message $message
+
+            $exitCode = if (Test-Path variable:LASTEXITCODE) { $LASTEXITCODE } else { 0 }
+            Write-Host ''
+            if ($exitCode -eq 0) {
+                $published = $true
+                Write-Host '  Published.' -ForegroundColor Green
+            } else {
+                Write-Host "  Netlify CLI exited with code $exitCode - the site was NOT updated." -ForegroundColor Red
+                Write-Host '   If it asked you to sign in : run  netlify login  and re-run with -Deploy.'
+                Write-Host "   If it could not find the site: pass the right name, e.g. -Site my-site-name."
+                Write-Host '   Either way the data file is saved, so you can also publish by hand.'
+            }
+            Write-Host ''
+        } finally {
+            Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 Write-Host '  Next step:'
-Write-Host "   Place '$([System.IO.Path]::GetFileName($outPath))' in the same folder as index.html"
-Write-Host '   Then open (or refresh) index.html - it will load automatically.'
+if ($published) {
+    Write-Host '   Live site updated. Hard-refresh it with Ctrl+F5 - the CDN serves the old'
+    Write-Host '   data file for a moment otherwise, which looks exactly like a failed deploy.'
+} else {
+    Write-Host "   Place '$dataName' in the same folder as index.html"
+    Write-Host '   Then open (or refresh) index.html - it will load automatically.'
+    if (-not $Deploy) {
+        Write-Host '   Add -Deploy to publish to Netlify in the same run.'
+    }
+}
 Write-Host ''
 Write-Host '  Refresh cadence:'
 Write-Host '   URA publishes on a monthly cycle - re-run this on the 1st of each month.'
