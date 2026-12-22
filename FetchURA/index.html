@@ -326,7 +326,7 @@
       </select>
     </div>
     <div class="fg ura-only" id="fg-mrt">
-      <label title="Straight-line distance from the development to the nearest exit of an open MRT station. Walking routes are usually 20-40% longer. LRT stations are not counted.">Distance to MRT</label>
+      <label id="mrt-filter-label" title="Walking distance from the development to the nearest exit of an open MRT station, along OneMap's walking routes. LRT stations are not counted.">Distance to MRT</label>
       <select id="f-mrt">
         <option value="all">Any distance</option>
         <option value="300">Within 300 m</option>
@@ -537,7 +537,7 @@
         <li><strong>Value</strong>: the median PSF compared with similar sales: same bedroom type, tenure (freehold, leasehold or EC) and age group in the same district, or the same market segment if the district has too few. Every sale is first adjusted to today's prices using its segment's quarterly resale trend. At the comparable median the score is 50; each 1% cheaper adds 2.5 points and each 1% dearer takes 2.5 away. With few sales the score is pulled toward 50 (10 sales count for half). Unit size and floor are not adjusted for.</li>
         <li><strong>Liquidity</strong>: resales and sub-sales a year as a share of all units, ranked against other completed developments. 80 means busier than 80% of them. Needs the development's unit count, so it is blank for smaller developments for now, and for those not yet built.</li>
         <li><strong>Age</strong>: 100 for a new or not-yet-built development, minus 3 for each year since completion. Completion years come from project records where known; otherwise they are estimated as lease start + 4 years (marked ~).</li>
-        <li><strong>MRT</strong>: 100 within 200 m of a station exit, falling to 0 at 1.2 km, in a straight line. Stations not yet open are not counted.</li>
+        <li><strong>MRT</strong>: <span id="mrt-help-text">the walk to the nearest station exit, along OneMap's walking routes: 100 within 300 m, falling to 0 at 1.5 km. Where OneMap found no route, or only a detour over 3 times the straight line (often at newer stations), the walk is estimated as the straight line × the typical ratio (marked ~).</span> Stations not yet open are not counted.</li>
         <li><strong>Overall</strong>: the plain average of the scores available (at least three).</li>
         <li><strong>Layout β</strong> (experimental, not in Overall): from reviewed floor plans of a few developments only. It ranks the share of the unit that is indoor living space against units with the same bedroom count and adjusts for features such as a dumbbell layout or windowed kitchen and bathrooms. No floor-plan measurements are shown.</li>
       </ul>
@@ -1138,18 +1138,30 @@ function applyBedroomMap(data) {
 }
 
 // MRT distances come from mrt_distance.js (location-data/location_data.js), one
-// row per project: nearest open MRT station exit, straight line, plus a closer
-// station that has not opened yet, if any.
+// row per project: the walking route (OneMap) to the nearest open MRT station exit
+// and the straight-line distance, plus a closer station that has not opened yet.
+// Where no route is known the walk is estimated as straight line x the typical
+// ratio (walkRatio), so every development is measured on the same scale.
 let MRT_COVERAGE = null;
+let MRT_WALK = false;   // true once the data has walking routes
 function applyMrtDistance(data) {
   const m = window.MRT_DISTANCE;
   const lookup = new Map();
   if (m && Array.isArray(m.cols) && Array.isArray(m.rows)) {
     const c = n => m.cols.indexOf(n);
-    const [P, S, E, D, SS, SD, SO] = ['project','station','exit','dist_m','soon_station','soon_dist_m','soon_opens'].map(c);
-    if ([P, S, D].every(i => i >= 0)) m.rows.forEach(r => lookup.set(r[P], {
-      station: r[S], exit: E >= 0 ? r[E] : '', dist: +r[D],
-      soon: SS >= 0 && r[SS] ? { station: r[SS], dist: +r[SD], opens: r[SO] } : null }));
+    const [P, S, E, D, SS, SD, SO, WS, WE, WM, WT] = ['project','station','exit','dist_m','soon_station','soon_dist_m','soon_opens','walk_station','walk_exit','walk_m','walk_min','odd_walk_m'].map(c);
+    const OD = c('odd_walk_m');
+    const ratio = +m.walkRatio > 1 ? +m.walkRatio : null;
+    MRT_WALK = WM >= 0 && !!ratio && m.rows.some(r => r[WM] !== '');
+    if ([P, S, D].every(i => i >= 0)) m.rows.forEach(r => {
+      const walked = MRT_WALK && r[WM] !== '' && r[WM] != null;
+      lookup.set(r[P], {
+        station: walked ? r[WS] : r[S], exit: walked ? r[WE] : (E >= 0 ? r[E] : ''),
+        dist: walked ? +r[WM] : MRT_WALK ? Math.round(+r[D] * ratio) : +r[D],
+        line: +r[D], lineStation: r[S], min: walked ? +r[WT] : null, odd: OD >= 0 && r[OD] !== '' ? +r[OD] : null,
+        how: walked ? 'walk' : MRT_WALK ? 'est' : 'line',
+        soon: SS >= 0 && r[SS] ? { station: r[SS], dist: +r[SD], opens: r[SO] } : null });
+    });
   }
   const projects = new Set(); let sales = 0;
   data.forEach(x => {
@@ -1157,21 +1169,41 @@ function applyMrtDistance(data) {
     x.mrtStation = e ? e.station : ''; x.mrtExit = e ? e.exit : '';
     x.mrtDist = e && isFinite(e.dist) ? e.dist : Infinity;   // Infinity sorts unlocated projects last
     x.mrtSoon = e ? e.soon : null;
+    x.mrtHow = e ? e.how : ''; x.mrtMin = e ? e.min : null; x.mrtLine = e ? e.line : null; x.mrtOdd = e ? e.odd : null;
     if (e) { sales++; projects.add(x.project); }
   });
   MRT_COVERAGE = { sales, projects: projects.size, total: data.length, updated: m && m.updated };
+  setMrtHelp();
   return MRT_COVERAGE;
+}
+function setMrtHelp() {
+  const el = document.getElementById('mrt-help-text');
+  if (el && !MRT_WALK) el.textContent = '100 within 200 m of a station exit, falling to 0 at 1.2 km, in a straight line.';
+  const lab = document.getElementById('mrt-filter-label');
+  if (lab && !MRT_WALK) lab.title = 'Straight-line distance from the development to the nearest exit of an open MRT station. Walking routes are usually 20-40% longer. LRT stations are not counted.';
 }
 function mrtNote() {
   const c = MRT_COVERAGE;
-  return c && c.sales ? ' · MRT distance is a straight line to the nearest station exit.' : '';
+  return c && c.sales ? (MRT_WALK ? ' · MRT distance is the walk to the nearest station exit (OneMap).' : ' · MRT distance is a straight line to the nearest station exit.') : '';
 }
+// How an MRT distance was measured, for tooltips.
+function mrtHowText(r) {
+  const d = fmtDist(r.mrtDist);
+  if (r.mrtHow === 'walk') return `${d} walk${r.mrtMin ? ` (about ${r.mrtMin} min)` : ''}; ${fmtDist(r.mrtLine)} in a straight line`;
+  if (r.mrtHow === 'est') return `about ${d} walk, estimated from ${fmtDist(r.mrtLine)} in a straight line (${r.mrtOdd ? `OneMap's route, ${fmtDist(r.mrtOdd)}, looked like a detour it should not need` : 'no route found'})`;
+  return `${d} in a straight line`;
+}
+// MRT score: 100 at or under the full-marks distance, 0 at the zero distance.
+// Walks run about a third longer than the straight line, so their bands are wider.
+const mrtScoreOf = d => d == null ? null : MRT_WALK
+  ? clampScore(100 * (1500 - Math.max(300, d)) / 1200)
+  : clampScore(100 * (1200 - Math.max(200, d)) / 1000);
 function fmtDist(m) { return m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 10) * 10 + ' m'; }
 function mrtCell(t) {
   if (!t.mrtStation) return '<span style="color:#94a3b8">—</span>';
   const exit = t.mrtExit ? `, exit ${escAttr(t.mrtExit)}` : '';
-  let s = `<span title="${escAttr(t.mrtStation + ' MRT' + exit)} (straight line)">${escAttr(t.mrtStation)} · ${fmtDist(t.mrtDist)}</span>`;
-  if (t.mrtSoon) s += `<span class="br-src br-listing" title="${escAttr(`${t.mrtSoon.station} MRT, ${fmtDist(t.mrtSoon.dist)}, expected to open ${t.mrtSoon.opens}`)}">new ${fmtDist(t.mrtSoon.dist)}</span>`;
+  let s = `<span title="${escAttr(t.mrtStation + ' MRT' + exit + ': ' + mrtHowText(t))}">${escAttr(t.mrtStation)} · ${t.mrtHow === 'est' ? '~' : ''}${fmtDist(t.mrtDist)}</span>`;
+  if (t.mrtSoon) s += `<span class="br-src br-listing" title="${escAttr(`${t.mrtSoon.station} MRT, ${fmtDist(t.mrtSoon.dist)} in a straight line, expected to open ${t.mrtSoon.opens}`)}">new ${fmtDist(t.mrtSoon.dist)}</span>`;
   return s;
 }
 
@@ -1188,7 +1220,8 @@ function mrtCell(t) {
 //   Liquidity - resales and sub-sales a year as a share of total units, ranked against
 //               other completed developments. Needs the unit count (project_facts.js).
 //   Age       - 100 when new or not yet built, minus 3 for every year since completion.
-//   MRT       - 100 within 200 m of a station exit, falling to 0 at 1.2 km (straight line).
+//   MRT       - walking: 100 within 300 m of a station exit, falling to 0 at 1.5 km;
+//               straight line (no routes in the data): 100 within 200 m, 0 at 1.2 km.
 // Overall is the plain average of the scores that exist, when at least three do.
 // computeScores takes an as-of month so past scores can be rebuilt later (backtesting).
 const SCORE_WINDOW = 24;        // months
@@ -1286,6 +1319,7 @@ function computeScores(data, asOf) {
     p.turnover = (p.units && p.built) ? p.resales / p.units / (SCORE_WINDOW / 12) : null;
     p.mrtDist = isFinite(p.mrt.mrtDist) ? p.mrt.mrtDist : null;
     p.mrtStation = p.mrt.mrtStation || null;
+    p.mrtHow = p.mrt.mrtHow || ''; p.mrtMin = p.mrt.mrtMin; p.mrtLine = p.mrt.mrtLine; p.mrtOdd = p.mrt.mrtOdd;
   });
 
   // Liquidity: percentile of annual turnover among built developments with a unit count.
@@ -1346,7 +1380,7 @@ function computeScores(data, asOf) {
     const value = diff == null ? null : clampScore(50 + w * (-250 * diff));
     const liquidity = p.turnover == null ? null : clampScore(pctRank(p.turnover));
     const age = p.age == null ? null : p.age < 0 ? 100 : clampScore(100 - 3 * p.age);
-    const mrt = p.mrtDist == null ? null : clampScore(100 * (1200 - Math.max(200, p.mrtDist)) / 1000);
+    const mrt = mrtScoreOf(p.mrtDist);
     const parts = [value, liquidity, age, mrt].filter(v => v != null);
     rows.push({
       project: g.project, bedroomType: g.bedroomType, district: p.dist, segment: p.segment,
@@ -1355,7 +1389,7 @@ function computeScores(data, asOf) {
       size: medianSorted(g.sizes), price: medianSorted(g.prices),
       comp, diff, value, units: p.units, turnover: p.turnover, liquidity,
       completion: p.completion, completionSrc: p.completionSrc, ageYears: p.age, age,
-      mrtDist: p.mrtDist, mrtStation: p.mrtStation, mrt,
+      mrtDist: p.mrtDist, mrtStation: p.mrtStation, mrtHow: p.mrtHow, mrtMin: p.mrtMin, mrtLine: p.mrtLine, mrtOdd: p.mrtOdd, mrt,
       overall: parts.length >= 3 ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : null,
     });
   });
@@ -1435,7 +1469,7 @@ function renderScores() {
         : (r.ageYears < 0 ? `Expected completion ${r.completion}.` : `Completed ${r.completionSrc === 'facts' ? '' : 'about '}${r.completion}` +
            (r.completionSrc === 'lease' ? ' (estimated from the lease start).' : r.completionSrc === 'launch' ? ' (estimated from the launch year).' : '.')) +
           (r.leaseLeft != null ? ` About ${r.leaseLeft} years of lease left.` : r.tenureClass === 'FH' ? ' Freehold or 999-year.' : '');
-      const mrtTip = r.mrtDist != null ? `${r.mrtStation} MRT, ${fmtDist(r.mrtDist)} in a straight line.` : 'Location not known.';
+      const mrtTip = r.mrtDist != null ? `${r.mrtStation} MRT, ${mrtHowText(r)}.` : 'Location not known.';
       return `<tr>
         <td class="bld">${escAttr(r.project)}<div class="sc-sub">${r.district} · ${r.segment || ''} · ${r.tenureClass === 'FH' ? 'Freehold' : r.tenureClass === 'EC' ? 'EC' : 'Leasehold'}</div></td>
         <td>${r.bedroomType}</td>
@@ -1444,7 +1478,7 @@ function renderScores() {
         <td>${scoreChip(r.value, r.diff == null ? '' : pct(r.diff), valueTip)}</td>
         <td>${scoreChip(r.liquidity, r.turnover == null ? '' : (r.turnover * 100).toFixed(1) + '%/yr', liqTip)}</td>
         <td>${scoreChip(r.age, ageSub, ageTip)}</td>
-        <td>${scoreChip(r.mrt, r.mrtDist == null ? '' : fmtDist(r.mrtDist), mrtTip)}</td>
+        <td>${scoreChip(r.mrt, r.mrtDist == null ? '' : (r.mrtHow === 'est' ? '~' : '') + fmtDist(r.mrtDist), mrtTip)}</td>
         <td>${scoreChip(r.overall, '', r.overall == null ? 'Needs at least three scores.' : 'Average of value, liquidity, age and MRT.', 'sc-overall')}</td>
         <td>${r.layout == null ? '<span class="sc-na">—</span>' : scoreChip(r.layout, '', r.layoutNote)}</td>
         <td class="acts">${actButtons(rowKey(r))}</td>
@@ -2484,7 +2518,7 @@ function renderFinder() {
       <td>${scoreChip(r.value, '', r.diff == null ? '' : `${fmtSigned(r.diff, 0)} against similar sales`)}</td>
       <td>${scoreChip(r.liquidity, '', '')}</td>
       <td>${scoreChip(r.age, r.ageYears == null ? '' : r.ageYears < 0 ? `TOP ${r.completion}` : `${r.completionSrc === 'facts' ? '' : '~'}${r.ageYears}y`, '')}</td>
-      <td>${scoreChip(r.mrt, r.mrtDist == null ? '' : fmtDist(r.mrtDist), r.mrtStation ? r.mrtStation + ' MRT' : '')}</td>
+      <td>${scoreChip(r.mrt, r.mrtDist == null ? '' : (r.mrtHow === 'est' ? '~' : '') + fmtDist(r.mrtDist), r.mrtStation ? r.mrtStation + ' MRT, ' + mrtHowText(r) : '')}</td>
       <td>${scoreChip(r.schoolScore, r.schoolDist == null ? '' : fmtDist(r.schoolDist), r.school ? `${r.school}; ${r.schools1k} primary school${r.schools1k === 1 ? '' : 's'} within 1 km` : '')}</td>
       <td>${scoreChip(match, '', match == null ? 'Too few of the weighted scores are available.' : `Weighted average of ${Math.round(cover * 100)}% of the weighted scores.`, 'sc-overall')}</td>
       <td class="acts">${actButtons(rowKey(r))}</td></tr>`).join('');
@@ -2558,7 +2592,7 @@ function renderCompare() {
     ['Sales, 24 months', r => `${r.sales} (${r.resalesPerYear.toFixed(1)} resales a year)`],
     ['Liquidity', r => scoreChip(r.liquidity, r.turnover == null ? '' : (r.turnover * 100).toFixed(1) + '%/yr', ''), r => r.liquidity, true],
     ['Age score', r => scoreChip(r.age, '', ''), r => r.age, true],
-    ['MRT', r => r.mrtDist == null ? dash : `${r.mrtStation} · ${fmtDist(r.mrtDist)}`, r => r.mrtDist, false],
+    ['MRT', r => r.mrtDist == null ? dash : `${r.mrtStation} · ${r.mrtHow === 'est' ? '~' : ''}${fmtDist(r.mrtDist)}${r.mrtHow === 'walk' && r.mrtMin ? ` (${r.mrtMin} min walk)` : ''}`, r => r.mrtDist, false],
     ['Nearest primary school', r => r.schoolDist == null ? dash : `${escAttr(r.school)} · ${fmtDist(r.schoolDist)}<div class="sc-sub">${r.schools1k} within 1 km · ${r.schools2k} within 2 km</div>`, r => r.schoolDist, false],
     ['Shopping mall', r => r.mallDist == null ? dash : `${escAttr(r.mall)} · ${fmtDist(r.mallDist)}`, r => r.mallDist, false],
     ['Supermarket', r => r.supermDist == null ? dash : `${escAttr(r.superm)} · ${fmtDist(r.supermDist)}`, r => r.supermDist, false],

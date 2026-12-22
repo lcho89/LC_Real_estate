@@ -24,13 +24,13 @@ The dashboard is `FetchURA/index.html` plus the data files next to it. (The `ind
 |---|---|---|
 | `ura_data.js` | `FetchURA/FetchUraData.ps1` | URA private residential transactions. **Not in the repo** (18 MB; fetch your own). |
 | `bedroom_map.js` | `bedroom-data/bedroom_data.js` | Floor-plan and listing bedroom counts by project and size (`bedroom-data/*.csv`). |
-| `mrt_distance.js` | `location-data/location_data.js build` | URA project coordinates, LTA MRT exits (data.gov.sg). |
+| `mrt_distance.js` | `location-data/location_data.js walk`, then `build` | URA project coordinates, LTA MRT exits (data.gov.sg), OneMap walking routes. |
 | `amenity_distance.js` | same | OpenStreetMap (ODbL) and MOE's school directory (data.gov.sg). |
 | `project_facts.js` | `project-data/facts.js` | Unit counts and completion years (`project-data/project_facts.csv`). |
 | `rent_summary.js` | `project-data/rents.js` | URA rental contracts (fetched with the transactions; not in the repo). |
 | `floorplan_score.js` | `project-data/floorplan.js` | Reviewed floor plans. The ratings sheets are not in the repo, and the output holds no measurements. |
 
-Each folder's README explains its build. All distances are straight lines.
+Each folder's README explains its build. MRT distances are walks along OneMap's routes (a free OneMap account is needed to fetch them; see location-data/README.md). Schools are measured in a straight line to the edge of their grounds, as MOE does; malls, supermarkets and hawker centres in a straight line to their point.
 
 ## Refreshing the data
 

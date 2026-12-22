@@ -21,3 +21,7 @@ collect/round-2/returned/*
 .claude/
 __pycache__/
 *.pyc
+
+# OneMap sign-in token (location-data/onemap_token.ps1). Never commit.
+onemap_token.txt
+**/onemap_token.txt
