@@ -1,91 +1,55 @@
 # Singapore Condo Price Tracker
 
-Interactive dashboard for analysing Singapore private residential property transactions using data from the URA Data Service API.
+A dashboard of Singapore private condo and EC transactions from the URA Data Service API.
 
-**Live demo:** https://singaporeproperty20-26.netlify.app
+**Live:** https://singaporeproperty20-26.netlify.app
 
----
+## Tabs
 
-## What it shows
-
-- PSF price trends (2021–2026) by bedroom type
-- Freehold vs Leasehold price comparison
-- Transaction volume by tenure, district, and bedroom
-- Top projects by average PSF
-- Filters: district, bedroom type, size band, year, month, tenure, project
-
----
+| Tab | What it does |
+|---|---|
+| Market | KPIs, charts and every transaction, with multi-select filters (district, bedrooms, MRT distance, size, year, month, tenure, segment, sale type, property type, project). |
+| Scores | Each development × bedroom type with 3+ sales in 24 months, scored 0–100 for value against similar sales, liquidity, age and MRT distance, plus an experimental layout score. |
+| Finder | Criteria that all start empty (budget, bedrooms, area, tenure, lease, age, MRT, primary school, yield) and adjustable weights. Saved in the visitor's browser only. |
+| Compare | Up to 4 developments side by side, with schools, amenities, rent, yield and a quarterly PSF chart. |
+| Watchlist | Developments a visitor saves, and how their prices move after. Browser only. |
+| Calculators | Buy-and-hold return (stamp duties, mortgage, seller's stamp duty), rental yield (property tax), sell or keep. |
+| Backtest | Scores as they would have been at an earlier date, against how prices moved after. |
 
 ## Files
 
-| File | Description |
-|------|-------------|
-| `Netlify upload_property/index.html` | Main dashboard — open this in a browser |
-| `House/sg-condo-dashboard.html` | Alternate version of the dashboard |
-| `House/price-gap-dashboard.html` | Price gap analysis dashboard |
-| `fetch_ura_data.py` | Script to pull fresh data from URA API |
-| `ura_data.js` | *(not in repo — generated locally, see below)* |
+The dashboard is `FetchURA/index.html` plus the data files next to it. (The `index.html` and `dashboards/` at the top are the original version.)
 
----
+| File | Built by | From |
+|---|---|---|
+| `ura_data.js` | `FetchURA/FetchUraData.ps1` | URA private residential transactions. **Not in the repo** (18 MB; fetch your own). |
+| `bedroom_map.js` | `bedroom-data/bedroom_data.js` | Floor-plan and listing bedroom counts by project and size (`bedroom-data/*.csv`). |
+| `mrt_distance.js` | `location-data/location_data.js build` | URA project coordinates, LTA MRT exits (data.gov.sg). |
+| `amenity_distance.js` | same | OpenStreetMap (ODbL) and MOE's school directory (data.gov.sg). |
+| `project_facts.js` | `project-data/facts.js` | Unit counts and completion years (`project-data/project_facts.csv`). |
+| `rent_summary.js` | `project-data/rents.js` | URA rental contracts (fetched with the transactions; not in the repo). |
+| `floorplan_score.js` | `project-data/floorplan.js` | Reviewed floor plans. The ratings sheets are not in the repo, and the output holds no measurements. |
 
-## How to load real data
+Each folder's README explains its build. All distances are straight lines.
 
-The dashboard ships with synthetic sample data. To load ~126,000 real URA transactions:
+## Refreshing the data
 
-### Step 1 — Register for a free URA API key
+1. Register for a free URA Access Key at https://eservice.ura.gov.sg/maps/api/.
+2. Run `pwsh -File FetchURA/FetchUraData.ps1 -Out FetchURA/ura_data.js` and enter the key when asked.
+   It writes `ura_data.js`, `ura_rentals.js` and `ura_locations.js`. Never commit the key.
+3. Rebuild the side files (Node.js 18+):
+   ```
+   cd bedroom-data;  node bedroom_data.js build
+   cd ../location-data; node location_data.js build      # 'amenities' first to refresh schools and shops
+   cd ../project-data;  node facts.js build; node rents.js build; node floorplan.js build
+   ```
+   The scripts read the URA files in `FetchURA/` and write their output there.
+4. Open `FetchURA/index.html` in a browser, or serve that folder. To publish, deploy only `index.html` and the `.js` data files in it, not the rentals or locations files or the script.
 
-1. Go to https://eservice.ura.gov.sg/maps/api/
-2. Click **Get Access** and register for a free account
-3. You will receive an **Access Key** by email
+## Notes
 
-### Step 2 — Generate a daily token
-
-The URA API requires a fresh token each day. Generate one via:
-
-```
-GET https://eservice.ura.gov.sg/uraDataService/insertNewToken/v1
-Headers: AccessKey: <your-access-key>
-```
-
-Or use the Python script — it will prompt you for both.
-
-### Step 3 — Run the fetch script
-
-```bash
-pip install requests
-python fetch_ura_data.py
-```
-
-You will be prompted for your Access Key and Token. The script downloads ~126,000 transactions across 4 batches and saves them as `ura_data.js`.
-
-Or pass credentials directly:
-
-```bash
-python fetch_ura_data.py --key YOUR_ACCESS_KEY --token YOUR_DAILY_TOKEN
-```
-
-Optional: specify output path:
-
-```bash
-python fetch_ura_data.py --key YOUR_KEY --token YOUR_TOKEN --out path/to/ura_data.js
-```
-
-### Step 4 — Open the dashboard
-
-Place `ura_data.js` in the same folder as `index.html`, then open `index.html` in your browser. The real data loads automatically.
-
-### Deploying to Netlify
-
-1. Run the fetch script to generate `ura_data.js`
-2. Drag the folder containing both `index.html` and `ura_data.js` onto https://app.netlify.com/drop
-3. Share the generated URL — anyone can view it without needing Python or an API key
-
----
-
-## Data source
-
-URA (Urban Redevelopment Authority) — Singapore
-https://eservice.ura.gov.sg/maps/api/
-Data covers private residential transactions (Condominium, Apartment, Executive Condominium).
-
-API registration is free. A new token must be generated each day.
+- Scores describe the data; they are not advice or forecasts. The Backtest tab shows how
+  little they have predicted so far.
+- Duty and tax rates in the calculators were checked against IRAS and MAS on 20 December 2026.
+- URA data © Urban Redevelopment Authority. Map data © OpenStreetMap contributors (ODbL).
+  LTA and MOE datasets from data.gov.sg under the Singapore Open Data Licence.

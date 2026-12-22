@@ -1,0 +1,65 @@
+line,station_code,station_name,status,opened_or_expected,lat,lon,source_url
+Downtown Line,DT4,Hume,opened,2025-02,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2025/1/news-releases/hume_station_to_open.html
+Circle Line,CC30,Keppel,opened,2026-07,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/5/news-releases/circle-line-stage-6-to-open-for-public-preview-on-4-july-2026.html
+Circle Line,CC31,Cantonment,opened,2026-07,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/5/news-releases/circle-line-stage-6-to-open-for-public-preview-on-4-july-2026.html
+Circle Line,CC32,Prince Edward Road,opened,2026-07,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/5/news-releases/circle-line-stage-6-to-open-for-public-preview-on-4-july-2026.html
+Thomson-East Coast Line,TE30,Bedok South,under construction,2026-12,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/11/news-releases/tel5-dtl3e-passenger-service-26-dec-2026.html
+Thomson-East Coast Line / Downtown Line,TE31/DT37,Sungei Bedok,under construction,2026-12,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/11/news-releases/tel5-dtl3e-passenger-service-26-dec-2026.html
+Downtown Line,DT36,Xilin,under construction,2026-12,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/11/news-releases/tel5-dtl3e-passenger-service-26-dec-2026.html
+Jurong Region Line,JS1,Choa Chu Kang,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS2,Choa Chu Kang West,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS3,Tengah,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS4,Hong Kah,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS5,Corporation,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS6,Jurong West,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS7,Bahar Junction,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS8,Boon Lay,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS9,Enterprise,under construction,2029,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS10,Tukang,under construction,2029,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS11,Jurong Hill,under construction,2029,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS12,Jurong Pier,under construction,2029,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JE1,Tengah Plantation,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JE2,Tengah Park,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JE3,Bukit Batok West,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JE4,Toh Guan,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JE5,Jurong East,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JE6,Jurong Town Hall,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JE7,Pandan Reservoir,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JW1,Gek Poh,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JW2,Tawas,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JW3,Nanyang Gateway,under construction,2029,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JW4,Nanyang Crescent,under construction,2029,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JW5,Peng Kang Hill,under construction,2029,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/jurong_region_line.html
+Jurong Region Line,JS2A,,under construction,,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/3/news-releases/next-phase-of-rail-development.html
+Cross Island Line,CR2,Aviation Park,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR3,Loyang,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR4,Pasir Ris East,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR5/CP1,Pasir Ris,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR6,Tampines North,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR7,Defu,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR8,Hougang,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR9,Serangoon North,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR10,Tavistock,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR11,Ang Mo Kio,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR12,Teck Ghee,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR13,Bright Hill,under construction,2030,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR14,Turf City,under construction,2032,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR15,King Albert Park,under construction,2032,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR16,Maju,under construction,2032,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR17,Clementi,under construction,2032,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR18,West Coast,under construction,2032,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR19,Jurong Lake District,under construction,2032,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR20,,announced,,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR21,,announced,,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR22,,announced,,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CR23,Gul Circle,announced,,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CP2,Elias,under construction,2032,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CP3,Riviera,under construction,2032,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Cross Island Line,CP4,Punggol,under construction,2032,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/cross_island_line.html
+Thomson-East Coast Line / Cross Island Line,TE32/CR1,Changi Terminal 5,announced,,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2025/7/news-releases/TELe_and_CRL_changi_airport_to_city_centre.html
+North South Line,NS3A,Brickland,under construction,2034,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2025/12/news-releases/lta_awards_civil_contract_ns3a_station.html
+Downtown Line,DE1,,under construction,2035,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/2/news-releases/lta-awards-two-civil-contracts-for-dtl2e.html
+Downtown Line / North South Line,DE2/NS6,Sungei Kadut,under construction,2035,,,https://www.lta.gov.sg/content/ltagov/en/newsroom/2026/2/news-releases/lta-awards-two-civil-contracts-for-dtl2e.html
+Thomson-East Coast Line,TE22A,Founders' Memorial,under construction,2028,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/thomson_east_coast_line.html
+Thomson-East Coast Line,TE10,Mount Pleasant,announced,,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/thomson_east_coast_line.html
+Thomson-East Coast Line,TE21,Marina South,announced,,,,https://www.lta.gov.sg/content/ltagov/en/upcoming_projects/rail_expansion/thomson_east_coast_line.html

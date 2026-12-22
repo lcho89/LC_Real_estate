@@ -1,0 +1,2988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Singapore Condo Price Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --red: #C0392B; --dark: #1a2744; --blue: #2c4a8c;
+      --lblue: #e8eef7; --bg: #f0f2f6; --card: #fff;
+      --text: #1a2744; --muted: #5a6a8a; --border: #dde3ee;
+      --green: #16a34a; --orange: #d97706; --teal: #0891b2;
+    }
+    body { font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); }
+
+    /* ── HEADER ── */
+    .header { background:linear-gradient(135deg,#1a2744,#2c4a8c); color:#fff; padding:16px 28px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+    .header-left { display:flex; align-items:center; gap:12px; }
+    .header h1 { font-size:19px; font-weight:700; }
+    .header p  { font-size:11px; opacity:.65; margin-top:2px; }
+    .hbadges   { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .hbadge    { background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.22); padding:4px 11px; border-radius:20px; font-size:11px; font-weight:500; }
+    .hbadge.real { background:rgba(22,163,74,.25); border-color:rgba(22,163,74,.5); }
+    .btn-connect { background:rgba(255,255,255,.15); border:1.5px solid rgba(255,255,255,.35); color:#fff; padding:6px 13px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; transition:background .15s; }
+    .btn-connect:hover { background:rgba(255,255,255,.25); }
+
+    /* ── DATA BANNER ── */
+    .data-banner { padding:8px 28px; font-size:12px; display:flex; align-items:center; gap:10px; }
+    .data-banner.sample  { background:#fff8e1; color:#856404; border-bottom:1px solid #fde68a; }
+    .data-banner.real    { background:#f0fdf4; color:#166534; border-bottom:1px solid #bbf7d0; }
+    .data-banner.loading { background:#eff6ff; color:#1e40af; border-bottom:1px solid #bfdbfe; }
+    .banner-link { color:inherit; font-weight:700; cursor:pointer; text-decoration:underline; }
+    .stale-flag  { color:#92400e; background:#fef3c7; font-weight:700; padding:1px 7px; border-radius:10px; }
+
+    /* ── MAIN ── */
+    .main { max-width:1600px; margin:0 auto; padding:20px 26px; }
+
+    /* ── FILTERS ── */
+    .filters-card { background:var(--card); border-radius:12px; padding:13px 18px; box-shadow:0 1px 4px rgba(0,0,0,.07); margin-bottom:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+    .fg { display:flex; flex-direction:column; gap:3px; min-width:120px; }
+    .fg label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); }
+    .fg select { padding:6px 24px 6px 9px; border:1.5px solid var(--border); border-radius:7px; font-size:12.5px; color:var(--text); background:#fff url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") no-repeat right 5px center/14px; appearance:none; transition:border-color .15s; }
+    .fg select:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(44,74,140,.1); }
+    .fg select.wide { min-width:185px; }
+    .fg select[hidden] { display:none; }
+    /* Multi-select dropdown: a button plus a panel of tick boxes. Nothing ticked = all. */
+    .ms { position:relative; }
+    .ms-btn { width:100%; min-width:120px; max-width:220px; text-align:left; padding:6px 24px 6px 9px; border:1.5px solid var(--border); border-radius:7px; font:inherit; font-size:12.5px; color:var(--text); background:#fff url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") no-repeat right 5px center/14px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:border-color .15s; }
+    .ms-btn:focus-visible, .ms-btn[aria-expanded="true"] { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(44,74,140,.1); }
+    .ms-btn.has-value { font-weight:600; border-color:var(--blue); background-color:var(--lblue); }
+    .ms-panel { position:absolute; z-index:60; top:calc(100% + 4px); left:0; min-width:100%; background:#fff; border:1px solid var(--border); border-radius:9px; box-shadow:0 8px 24px rgba(26,39,68,.16); padding:6px; }
+    .ms-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:2px 6px 6px; border-bottom:1px solid var(--border); margin-bottom:4px; font-size:11px; color:var(--muted); white-space:nowrap; }
+    .ms-clear { border:none; background:none; color:var(--blue); font:inherit; font-size:11px; font-weight:600; cursor:pointer; padding:2px 4px; border-radius:4px; }
+    .ms-clear:hover { background:var(--lblue); }
+    .ms-clear:disabled { color:var(--muted); opacity:.5; cursor:default; background:none; }
+    .ms-list { max-height:300px; overflow:auto; }
+    .ms-list.grid { display:grid; grid-template-columns:repeat(4, minmax(58px, auto)); column-gap:2px; }
+    .fg .ms-list label { display:flex; align-items:center; gap:7px; padding:5px 7px; border-radius:5px; cursor:pointer; white-space:nowrap; font-size:12.5px; font-weight:400; text-transform:none; letter-spacing:0; color:var(--text); }
+    .fg .ms-list label:hover { background:var(--lblue); }
+    .ms-list input { margin:0; accent-color:var(--blue); cursor:pointer; }
+    /* Project type-ahead — replaces a select that held ~2,400 options. */
+    .combo { position:relative; }
+    .combo-input { width:100%; padding:6px 26px 6px 28px; border:1.5px solid var(--border); border-radius:7px;
+                   font-size:12.5px; color:var(--text); background:#fff
+                   url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3ccircle cx='9' cy='9' r='5.5' stroke='%235a6a8a' stroke-width='1.6'/%3e%3cpath stroke='%235a6a8a' stroke-linecap='round' stroke-width='1.6' d='M13.5 13.5 17 17'/%3e%3c/svg%3e")
+                   no-repeat left 7px center/14px; transition:border-color .15s; }
+    .combo-input:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(44,74,140,.1); }
+    .combo-input.has-value { font-weight:600; }
+    .combo-clear { position:absolute; top:50%; right:6px; transform:translateY(-50%); width:17px; height:17px;
+                   display:flex; align-items:center; justify-content:center; border:0; border-radius:50%;
+                   background:var(--border); color:var(--muted); font-size:13px; line-height:1; cursor:pointer; padding:0; }
+    .combo-clear:hover { background:var(--red); color:#fff; }
+    /* display:flex above would otherwise beat the UA rule for [hidden]. */
+    .combo-clear[hidden] { display:none; }
+    .combo-list { position:absolute; z-index:40; top:calc(100% + 4px); left:0; right:0; margin:0; padding:4px;
+                  list-style:none; max-height:290px; overflow-y:auto; background:#fff; border:1.5px solid var(--border);
+                  border-radius:9px; box-shadow:0 8px 22px rgba(26,39,68,.16); }
+    .combo-opt { padding:6px 9px; border-radius:6px; font-size:12.5px; color:var(--text); cursor:pointer;
+                 display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+    .combo-opt:hover, .combo-opt.active { background:var(--lblue); }
+    .combo-opt mark { background:#fde68a; color:inherit; border-radius:2px; padding:0 1px; }
+    .combo-meta { font-size:10.5px; color:var(--muted); white-space:nowrap; flex-shrink:0; }
+    .combo-empty { padding:10px; font-size:12px; color:var(--muted); text-align:center; }
+    .combo-more { padding:6px 9px; font-size:10.5px; color:var(--muted); border-top:1px solid var(--border); margin-top:3px; }
+    .fg.ura-only { display:none; }
+    .fg.ura-only.visible { display:flex; }
+    .btn-reset { padding:6px 13px; background:var(--bg); border:1.5px solid var(--border); border-radius:7px; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer; transition:all .15s; align-self:flex-end; }
+    .btn-reset:hover { background:var(--border); color:var(--text); }
+
+    /* ── KPI ── */
+    .kpi-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:13px; margin-bottom:16px; }
+    .kpi { background:var(--card); border-radius:12px; padding:15px 17px; box-shadow:0 1px 4px rgba(0,0,0,.07); border-top:3px solid transparent; transition:transform .15s,box-shadow .15s; }
+    .kpi:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.1); }
+    .kpi:nth-child(1){border-top-color:var(--red);}
+    .kpi:nth-child(2){border-top-color:var(--blue);}
+    .kpi:nth-child(3){border-top-color:var(--green);}
+    .kpi:nth-child(4){border-top-color:var(--orange);}
+    .kpi:nth-child(5){border-top-color:var(--teal);}
+    .kpi-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin-bottom:6px; }
+    .kpi-value { font-size:22px; font-weight:800; color:var(--text); letter-spacing:-.4px; }
+    .kpi-sub   { font-size:10.5px; color:var(--muted); margin-top:3px; }
+
+    /* ── CHART GRID ── */
+    .charts-row { display:grid; grid-template-columns:1fr 1fr; gap:13px; margin-bottom:13px; }
+    .cc { background:var(--card); border-radius:12px; padding:16px 18px; box-shadow:0 1px 4px rgba(0,0,0,.07); }
+    .ct { font-size:13px; font-weight:700; color:var(--text); }
+    .cs { font-size:11px; color:var(--muted); margin-bottom:12px; margin-top:2px; }
+
+    /* ── TABLE ── */
+    .table-card { background:var(--card); border-radius:12px; box-shadow:0 1px 4px rgba(0,0,0,.07); overflow:hidden; margin-bottom:13px; }
+    .table-hdr { padding:13px 18px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+    .table-hdr h3 { font-size:13px; font-weight:700; }
+    .table-meta { font-size:11px; color:var(--muted); }
+    .table-scroll { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    thead th { background:#f8f9fc; padding:8px 12px; text-align:left; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); border-bottom:1px solid var(--border); cursor:pointer; user-select:none; white-space:nowrap; }
+    thead th:hover  { background:var(--lblue); color:var(--blue); }
+    thead th.sorted { background:var(--lblue); color:var(--blue); }
+    tbody td { padding:8px 12px; border-bottom:1px solid #f0f2f6; white-space:nowrap; }
+    tbody tr:last-child td { border-bottom:none; }
+    tbody tr:hover td { background:#f6f8fc; }
+    .bld { font-weight:700; }
+    .badge { display:inline-block; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; }
+    .b-fh  { background:#dcfce7; color:#15803d; }
+    .b-lh  { background:#fff7ed; color:#c2410c; }
+    .b-999 { background:#eff6ff; color:#1d4ed8; }
+    .b-ns  { background:#f0fdf4; color:#166534; }
+    .b-re  { background:#f8fafc; color:#475569; }
+    /* Where a row's bedroom count came from. Plain size estimates carry no badge. */
+    .br-src { margin-left:4px; padding:1px 5px; border-radius:4px; font-size:9px; font-weight:700; cursor:help; }
+    .br-plan     { background:#dcfce7; color:#166534; }
+    .br-listing  { background:#e0f2fe; color:#075985; }
+    .br-conflict { background:#fef3c7; color:#92400e; }
+    /* Development scores */
+    .score-help-btn { border:1.5px solid var(--border); background:#fff; color:var(--blue); font:inherit; font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:7px; cursor:pointer; white-space:nowrap; }
+    .score-help-btn:hover, .score-help-btn[aria-expanded="true"] { background:var(--lblue); border-color:var(--blue); }
+    .score-help { padding:10px 18px 12px; border-bottom:1px solid var(--border); background:#fafbfd; font-size:12px; line-height:1.55; color:var(--text); }
+    .score-help p { margin:4px 0; }
+    .score-help ul { margin:4px 0 4px 18px; padding:0; }
+    .score-help li { margin:3px 0; }
+    .score-table th.num, .score-table td.num { text-align:right; }
+    .sc { display:inline-flex; align-items:baseline; gap:6px; cursor:help; }
+    .sc-n { display:inline-block; min-width:30px; text-align:center; padding:2px 6px; border-radius:5px; font-weight:700; font-size:11.5px; }
+    .sc-hi  { background:#dcfce7; color:#166534; }
+    .sc-mid { background:#fef9c3; color:#854d0e; }
+    .sc-lo  { background:#fee2e2; color:#991b1b; }
+    .sc-sub { font-size:10.5px; color:var(--muted); }
+    .sc-na  { color:#94a3b8; }
+    .sc-overall .sc-n { min-width:36px; font-size:12.5px; }
+    /* Tabs */
+    .tabs { display:flex; gap:2px; padding:0 26px; background:#fff; border-bottom:1px solid var(--border); overflow-x:auto; position:sticky; top:0; z-index:50; }
+    .tab { border:none; background:none; font:inherit; font-size:13px; font-weight:600; color:var(--muted); padding:11px 14px 9px; border-bottom:3px solid transparent; cursor:pointer; white-space:nowrap; }
+    .tab:hover { color:var(--blue); }
+    .tab[aria-selected="true"] { color:var(--blue); border-bottom-color:var(--blue); }
+    .tab:focus-visible { outline:2px solid var(--blue); outline-offset:-2px; }
+    .tab-n { display:inline-block; min-width:16px; padding:0 5px; margin-left:3px; border-radius:9px; background:var(--lblue); color:var(--blue); font-size:10.5px; }
+    .tab-n:empty { display:none; }
+    .real-only-note { background:#fff8e1; color:#856404; border:1px solid #fde68a; border-radius:10px; padding:12px 16px; font-size:12.5px; margin-bottom:13px; }
+    /* Tool cards (finder, compare, calculators, backtest) */
+    .tool-card { background:var(--card); border-radius:12px; box-shadow:0 1px 4px rgba(0,0,0,.07); padding:16px 18px; margin-bottom:13px; }
+    .tool-hdr { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:12px; }
+    .tool-hdr h3 { font-size:15px; font-weight:700; }
+    .tool-sub { font-size:12px; color:var(--muted); margin-top:3px; line-height:1.5; max-width:820px; }
+    .tool-note { font-size:11.5px; color:var(--muted); line-height:1.5; margin-top:6px; }
+    .ic-demo { display:inline-block; padding:0 4px; border:1px solid var(--border); border-radius:4px; font-size:11px; }
+    .fd-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:10px; }
+    .fd-group { border:1px solid var(--border); border-radius:9px; padding:8px 11px 10px; min-width:0; }
+    .fd-group legend { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); padding:0 4px; }
+    .fd-row { display:flex; gap:8px; flex-wrap:wrap; }
+    .fd-group label { font-size:12.5px; color:var(--text); }
+    .fd-group input[type=number], .fd-group select { width:96px; padding:4px 6px; border:1.5px solid var(--border); border-radius:6px; font:inherit; font-size:12.5px; }
+    .fd-line { display:block; margin:4px 0; }
+    .fd-checks { display:flex; flex-wrap:wrap; gap:3px 10px; margin:2px 0 4px; }
+    .fd-districts { display:grid; grid-template-columns:repeat(auto-fill, minmax(52px, 1fr)); max-height:120px; overflow:auto; border-top:1px dashed var(--border); padding-top:4px; }
+    .fd-check { display:inline-flex; align-items:center; gap:5px; cursor:pointer; white-space:nowrap; }
+    .fd-check input { accent-color:var(--blue); margin:0; }
+    .fd-weights { grid-column:1 / -1; }
+    #fd-weights { display:flex; flex-wrap:wrap; gap:6px 18px; }
+    .fd-w { display:flex; align-items:center; gap:6px; font-size:12.5px; }
+    .fd-w input[type=range] { width:110px; accent-color:var(--blue); }
+    .fd-w output { min-width:12px; font-weight:700; color:var(--blue); }
+    .ic-btn { border:1px solid var(--border); background:#fff; border-radius:5px; width:24px; height:22px; font-size:12px; line-height:1; cursor:pointer; color:var(--muted); padding:0; }
+    .ic-btn:hover { border-color:var(--blue); color:var(--blue); }
+    .ic-btn.on { background:var(--lblue); border-color:var(--blue); color:var(--blue); }
+    .ic-btn + .ic-btn { margin-left:3px; }
+    td.acts { white-space:nowrap; }
+    .cmp-add { display:flex; gap:10px; margin-bottom:12px; }
+    .cmp-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .cmp-table th, .cmp-table td { padding:7px 10px; border-bottom:1px solid #f0f2f6; text-align:left; vertical-align:top; white-space:normal; }
+    .cmp-table thead th { background:#f8f9fc; font-size:12px; text-transform:none; letter-spacing:0; color:var(--text); cursor:default; min-width:170px; }
+    .cmp-table thead th:first-child, .cmp-table tbody th { width:170px; min-width:150px; font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); background:#fafbfd; }
+    .cmp-best { background:#f0fdf4; }
+    .cmp-x { float:right; border:none; background:none; color:var(--muted); cursor:pointer; font-size:15px; line-height:1; }
+    .cmp-x:hover { color:var(--red); }
+    .cmp-empty { padding:28px; text-align:center; color:var(--muted); font-size:13px; }
+    .cmp-chart { margin-top:16px; }
+    .calc-tabs { display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap; }
+    .calc-tab { border:1.5px solid var(--border); background:#fff; border-radius:8px; padding:7px 14px; font:inherit; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer; }
+    .calc-tab[aria-selected="true"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+    .calc-note { margin-bottom:8px; }
+    .calc-prefill { margin-bottom:10px; font-size:12.5px; }
+    .calc-prefill select { padding:5px 8px; border:1.5px solid var(--border); border-radius:6px; font:inherit; font-size:12.5px; max-width:360px; }
+    .calc { display:grid; grid-template-columns:minmax(280px, 380px) 1fr; gap:13px; align-items:start; }
+    .calc[hidden] { display:none; }
+    .calc-in { background:var(--card); border-radius:12px; box-shadow:0 1px 4px rgba(0,0,0,.07); padding:12px 16px 14px; }
+    .calc-in h4 { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin:10px 0 4px; }
+    .calc-in h4:first-child { margin-top:0; }
+    .calc-in label { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12.5px; margin:5px 0; }
+    .calc-in input, .calc-in select { width:130px; flex-shrink:0; padding:5px 7px; border:1.5px solid var(--border); border-radius:6px; font:inherit; font-size:12.5px; }
+    .calc-in select { width:170px; }
+    .calc-out { background:var(--card); border-radius:12px; box-shadow:0 1px 4px rgba(0,0,0,.07); padding:14px 18px; }
+    .calc-big { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px; margin-bottom:12px; }
+    .calc-big div { background:#f8f9fc; border-radius:9px; padding:10px 12px; }
+    .calc-big span { display:block; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); }
+    .calc-big strong { font-size:19px; font-weight:800; }
+    .calc-lines { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .calc-lines td { padding:5px 4px; border-bottom:1px solid #f0f2f6; }
+    .calc-lines td:last-child { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .calc-lines tr.tot td { font-weight:700; border-top:1.5px solid var(--border); }
+    .calc-warn { background:#fef3c7; color:#92400e; border-radius:7px; padding:7px 10px; font-size:12px; margin:8px 0; }
+    .pos { color:var(--green); } .neg { color:var(--red); }
+    .bt-controls { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:12px; font-size:12.5px; }
+    .bt-controls select { display:block; margin-top:3px; padding:5px 8px; border:1.5px solid var(--border); border-radius:6px; font:inherit; font-size:12.5px; }
+    .bt-run { flex:0 0 auto; padding:7px 16px; }
+    .bt-out table { width:100%; max-width:760px; }
+    @media(max-width:760px){ .calc{grid-template-columns:1fr} .tabs{padding:0 8px} }
+    .b-ss  { background:#fefce8; color:#854d0e; }
+    .b-ccr { background:#fdf2f8; color:#9d174d; }
+    .b-rcr { background:#fff7ed; color:#c2410c; }
+    .b-ocr { background:#eff6ff; color:#1d4ed8; }
+    .pagination { display:flex; align-items:center; justify-content:space-between; padding:10px 18px; border-top:1px solid var(--border); }
+    .pag-info { font-size:11px; color:var(--muted); }
+    .pag-btns { display:flex; gap:3px; }
+    .pb { width:27px; height:27px; display:flex; align-items:center; justify-content:center; border:1.5px solid var(--border); border-radius:6px; font-size:11px; font-weight:600; cursor:pointer; background:#fff; color:var(--text); transition:all .15s; }
+    .pb:hover,.pb.active { background:var(--blue); color:#fff; border-color:var(--blue); }
+    .pb:disabled { opacity:.3; cursor:not-allowed; pointer-events:none; }
+    .no-data { text-align:center; padding:36px; color:var(--muted); font-size:13px; }
+
+    /* ── MODAL ── */
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity .2s; }
+    .modal-overlay.open { opacity:1; pointer-events:all; }
+    .modal-card { background:#fff; border-radius:16px; padding:28px 30px; max-width:560px; width:94%; box-shadow:0 20px 60px rgba(0,0,0,.25); transform:translateY(10px); transition:transform .2s; }
+    .modal-overlay.open .modal-card { transform:translateY(0); }
+    .modal-h { font-size:17px; font-weight:800; color:var(--text); margin-bottom:6px; }
+    .modal-sub { font-size:12px; color:var(--muted); margin-bottom:18px; line-height:1.5; }
+    .mfield { margin-bottom:14px; }
+    .mfield label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); margin-bottom:4px; }
+    .mfield input { width:100%; padding:9px 12px; border:1.5px solid var(--border); border-radius:8px; font-size:13px; color:var(--text); transition:border-color .15s; }
+    .mfield input:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(44,74,140,.1); }
+    .modal-actions { display:flex; gap:8px; margin-top:18px; }
+    .btn-primary { flex:1; padding:9px; background:var(--blue); color:#fff; border:none; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; transition:background .15s; }
+    .btn-primary:hover { background:#1a3a7a; }
+    .btn-secondary { padding:9px 16px; background:var(--bg); border:1.5px solid var(--border); border-radius:8px; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; }
+    .btn-secondary:hover { background:var(--border); }
+    .modal-divider { text-align:center; font-size:11px; color:var(--muted); margin:14px 0; position:relative; }
+    .modal-divider::before,.modal-divider::after { content:''; position:absolute; top:50%; width:42%; height:1px; background:var(--border); }
+    .modal-divider::before { left:0; } .modal-divider::after { right:0; }
+    .modal-alt { background:#f8f9fc; border-radius:10px; padding:14px; font-size:12px; }
+    .modal-alt h4 { font-size:12px; font-weight:700; margin-bottom:6px; }
+    .code-block { background:#1e2a44; color:#a5f3fc; font-family:monospace; font-size:11px; padding:10px 12px; border-radius:6px; margin:8px 0; white-space:pre; overflow-x:auto; }
+    .modal-msg { padding:8px 10px; border-radius:6px; font-size:12px; margin-top:10px; display:none; }
+    .modal-msg.err  { background:#fee2e2; color:#991b1b; display:block; }
+    .modal-msg.info { background:#eff6ff; color:#1e40af; display:block; }
+    .modal-msg.ok   { background:#f0fdf4; color:#166534; display:block; }
+    .progress-ring { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle; margin-right:6px; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* ── FOOTER ── */
+    .footer { text-align:center; padding:14px; font-size:11px; color:var(--muted); }
+
+    @media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.charts-row{grid-template-columns:1fr}.main{padding:14px}}
+    @media(max-width:640px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.header{flex-direction:column;gap:8px}}
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <span style="font-size:28px">🏙️</span>
+    <div>
+      <h1>Singapore Condo Price Tracker</h1>
+      <p id="header-sub">PSF &amp; transaction analytics · District · Project · Bedroom · Tenure</p>
+    </div>
+  </div>
+  <div class="hbadges">
+    <span class="hbadge" id="src-badge">📊 Sample Data</span>
+    <button class="btn-connect" id="btn-connect">🔌 Load Real Data</button>
+  </div>
+</header>
+
+<!-- DATA BANNER -->
+<div class="data-banner sample" id="data-banner">
+  ⚠️ Displaying <strong>synthetic sample data</strong>.
+  <span class="banner-link" id="banner-cta" onclick="openModal()">Connect to URA API or run fetch_ura_data.py to load real transactions.</span>
+</div>
+
+<!-- TABS -->
+<nav class="tabs" role="tablist" aria-label="Dashboard sections">
+  <button type="button" role="tab" class="tab" data-tab="market" aria-selected="true">Market</button>
+  <button type="button" role="tab" class="tab" data-tab="scores" aria-selected="false">Scores</button>
+  <button type="button" role="tab" class="tab" data-tab="finder" aria-selected="false">Finder</button>
+  <button type="button" role="tab" class="tab" data-tab="compare" aria-selected="false">Compare <span class="tab-n" id="tab-n-compare"></span></button>
+  <button type="button" role="tab" class="tab" data-tab="watch" aria-selected="false">Watchlist <span class="tab-n" id="tab-n-watch"></span></button>
+  <button type="button" role="tab" class="tab" data-tab="calc" aria-selected="false">Calculators</button>
+  <button type="button" role="tab" class="tab" data-tab="backtest" aria-selected="false">Backtest</button>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- FILTERS (Market and Scores tabs) -->
+  <div class="filters-card" id="filters-card">
+    <div class="fg">
+      <label>District</label>
+      <select id="f-district"><option value="all">All Districts</option></select>
+    </div>
+    <div class="fg">
+      <label>Bedroom Type</label>
+      <select id="f-bedroom">
+        <option value="all">All Types</option>
+        <option>Studio</option><option>1-Bedroom</option><option>2-Bedroom</option>
+        <option>3-Bedroom</option><option>4-Bedroom</option><option>5-Bedroom</option><option>Penthouse</option>
+      </select>
+    </div>
+    <div class="fg ura-only" id="fg-mrt">
+      <label title="Straight-line distance from the development to the nearest exit of an open MRT station. Walking routes are usually 20-40% longer. LRT stations are not counted.">Distance to MRT</label>
+      <select id="f-mrt">
+        <option value="all">Any distance</option>
+        <option value="300">Within 300 m</option>
+        <option value="500">Within 500 m</option>
+        <option value="750">Within 750 m</option>
+        <option value="1000">Within 1 km</option>
+        <option value="far">Over 1 km</option>
+        <option value="unknown">Not located</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>Size Band (sqft)</label>
+      <select id="f-sizeband">
+        <option value="all">All Sizes</option>
+        <option>&lt; 500</option><option>500-600</option><option>600-700</option>
+        <option>700-800</option><option>800-900</option><option>900-1,000</option>
+        <option>1,000-1,200</option><option>1,200-1,500</option><option>&gt; 1,500</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>Year</label>
+      <select id="f-year"><option value="all">All Years</option></select>
+    </div>
+    <div class="fg">
+      <label>Month</label>
+      <select id="f-month">
+        <option value="all">All Months</option>
+        <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+        <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+        <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+        <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label title="999-year includes other leases of 900 years or more. Leasehold is everything shorter, mostly 99-year.">Tenure</label>
+      <select id="f-tenure">
+        <option value="all">All Tenures</option>
+        <option>Freehold</option><option>999-year</option><option>Leasehold</option>
+      </select>
+    </div>
+    <!-- URA-only filters (hidden until real data loaded) -->
+    <div class="fg ura-only" id="fg-segment">
+      <label>Market Segment</label>
+      <select id="f-segment">
+        <option value="all">All</option>
+        <option>CCR</option><option>RCR</option><option>OCR</option>
+      </select>
+    </div>
+    <div class="fg ura-only" id="fg-saletype">
+      <label>Sale Type</label>
+      <select id="f-saletype">
+        <option value="all">All</option>
+        <option>New Sale</option><option>Sub-sale</option><option>Resale</option>
+      </select>
+    </div>
+    <div class="fg ura-only" id="fg-proptype">
+      <label>Property Type</label>
+      <select id="f-proptype">
+        <option value="all">All</option>
+        <option>Condominium</option><option>Apartment</option><option>Executive Condominium</option>
+      </select>
+    </div>
+    <div class="fg" style="min-width:300px;flex:1 1 300px;max-width:420px;">
+      <label for="f-project-search">Project</label>
+      <div class="combo">
+        <input type="text" id="f-project-search" class="combo-input" placeholder="Search projects…"
+               autocomplete="off" role="combobox" aria-expanded="false"
+               aria-controls="f-project-list" aria-autocomplete="list">
+        <button type="button" class="combo-clear" id="f-project-clear" aria-label="Clear project filter" hidden>&times;</button>
+        <ul class="combo-list" id="f-project-list" role="listbox" aria-label="Matching projects" hidden></ul>
+      </div>
+      <!-- Holds the committed value; the rest of the app still reads #f-project. -->
+      <input type="hidden" id="f-project" value="all">
+    </div>
+    <button class="btn-reset" id="btn-reset">↺ Reset</button>
+  </div>
+
+  <section class="tab-panel" id="tab-market" role="tabpanel">
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Average PSF</div>
+      <div class="kpi-value" id="kv-psf">—</div>
+      <div class="kpi-sub"  id="ks-psf">per sq ft</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Median PSF</div>
+      <div class="kpi-value" id="kv-med">—</div>
+      <div class="kpi-sub"  id="ks-med">50th percentile</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg Transaction</div>
+      <div class="kpi-value" id="kv-txn">—</div>
+      <div class="kpi-sub"  id="ks-txn">per unit</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Transactions</div>
+      <div class="kpi-value" id="kv-cnt">—</div>
+      <div class="kpi-sub"  id="ks-cnt">in selection</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Projects</div>
+      <div class="kpi-value" id="kv-prj">—</div>
+      <div class="kpi-sub"  id="ks-prj">unique developments</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: District PSF + Trend -->
+  <div class="charts-row">
+    <div class="cc">
+      <div class="ct">Average PSF by District</div>
+      <div class="cs">Comparing price levels across postal districts</div>
+      <div style="position:relative;height:250px"><canvas id="c-district"></canvas></div>
+    </div>
+    <div class="cc">
+      <div class="ct">PSF Price Trend by Year</div>
+      <div class="cs">Year-on-year movement by bedroom type</div>
+      <div style="position:relative;height:250px"><canvas id="c-trend"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Bedroom × Tenure + Tenure Donut -->
+  <div class="charts-row">
+    <div class="cc">
+      <div class="ct">PSF by Bedroom Type — Freehold vs Leasehold</div>
+      <div class="cs">Tenure premium comparison across unit sizes</div>
+      <div style="position:relative;height:250px"><canvas id="c-bedroom"></canvas></div>
+    </div>
+    <div class="cc">
+      <div class="ct">Transaction Volume by Tenure</div>
+      <div class="cs">Distribution across freehold and leasehold types</div>
+      <div style="position:relative;height:250px"><canvas id="c-tenure"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Txn Value + FH/LH Trend -->
+  <div class="charts-row">
+    <div class="cc">
+      <div class="ct">Avg Transaction Value by Bedroom Type</div>
+      <div class="cs">Absolute price comparison — Freehold vs Leasehold</div>
+      <div style="position:relative;height:250px"><canvas id="c-txnval"></canvas></div>
+    </div>
+    <div class="cc">
+      <div class="ct">Freehold vs Leasehold PSF — Year on Year</div>
+      <div class="cs">Tracking the freehold premium over time</div>
+      <div style="position:relative;height:250px"><canvas id="c-fhlh"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TOP PROJECTS (full width) -->
+  <div class="cc" style="margin-bottom:13px">
+    <div class="ct">Top 15 Projects by Average PSF</div>
+    <div class="cs">Ranked by avg PSF · colour = price tier (red ≥ $2,800 · blue ≥ $1,800 · teal ≥ $1,400 · green below)</div>
+    <div style="position:relative;height:350px"><canvas id="c-projects"></canvas></div>
+  </div>
+
+  <!-- DATA TABLE -->
+  <div class="table-card">
+    <div class="table-hdr">
+      <h3>Transaction Details</h3>
+      <span class="table-meta" id="tbl-meta">Loading…</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead id="tbl-head">
+          <tr>
+            <th data-col="project">Project</th>
+            <th data-col="district">District</th>
+            <th data-col="mrtDist" class="col-ura col-mrt" style="display:none">MRT</th>
+            <th data-col="bedroomType">Bedrooms</th>
+            <th data-col="sizeBand">Size Band</th>
+            <th data-col="size">Size (sqft)</th>
+            <th data-col="psf">PSF ($)</th>
+            <th data-col="transactionValue">Txn Value</th>
+            <th data-col="tenureType">Tenure Type</th>
+            <th data-col="tenure">Tenure</th>
+            <th data-col="year">Year</th>
+            <th data-col="month">Month</th>
+            <th data-col="marketSegment"  class="col-ura" style="display:none">Segment</th>
+            <th data-col="saleType"       class="col-ura" style="display:none">Sale Type</th>
+            <th data-col="floorRange"     class="col-ura" style="display:none">Floor</th>
+          </tr>
+        </thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <span class="pag-info" id="pag-info"></span>
+      <div class="pag-btns" id="pag-btns"></div>
+    </div>
+  </div>
+
+  </section><!-- /tab-market -->
+
+  <section class="tab-panel" id="tab-scores" role="tabpanel" hidden>
+  <!-- DEVELOPMENT SCORES (real data only) -->
+  <div class="table-card" id="score-card" hidden>
+    <div class="table-hdr">
+      <div>
+        <h3>Development Scores</h3>
+        <div class="table-meta" id="score-meta"></div>
+      </div>
+      <button type="button" class="score-help-btn" id="score-help-btn" aria-expanded="false" aria-controls="score-help">How scores work</button>
+    </div>
+    <div class="score-help" id="score-help" hidden>
+      <p>Each row is one development and bedroom type with at least 3 sales in the last 24 months. Scores run from 0 to 100; higher is better. They describe the data, not a recommendation.</p>
+      <ul>
+        <li><strong>Value</strong>: the median PSF compared with similar sales: same bedroom type, tenure (freehold, leasehold or EC) and age group in the same district, or the same market segment if the district has too few. Every sale is first adjusted to today's prices using its segment's quarterly resale trend. At the comparable median the score is 50; each 1% cheaper adds 2.5 points and each 1% dearer takes 2.5 away. With few sales the score is pulled toward 50 (10 sales count for half). Unit size and floor are not adjusted for.</li>
+        <li><strong>Liquidity</strong>: resales and sub-sales a year as a share of all units, ranked against other completed developments. 80 means busier than 80% of them. Needs the development's unit count, so it is blank for smaller developments for now, and for those not yet built.</li>
+        <li><strong>Age</strong>: 100 for a new or not-yet-built development, minus 3 for each year since completion. Completion years come from project records where known; otherwise they are estimated as lease start + 4 years (marked ~).</li>
+        <li><strong>MRT</strong>: 100 within 200 m of a station exit, falling to 0 at 1.2 km, in a straight line. Stations not yet open are not counted.</li>
+        <li><strong>Overall</strong>: the plain average of the scores available (at least three).</li>
+        <li><strong>Layout β</strong> (experimental, not in Overall): from reviewed floor plans of a few developments only. It ranks the share of the unit that is indoor living space against units with the same bedroom count and adjusts for features such as a dumbbell layout or windowed kitchen and bathrooms. No floor-plan measurements are shown.</li>
+      </ul>
+      <p>District, bedroom, tenure, segment, property type, MRT and project filters apply here. Year, month, size and sale-type filters do not: scores always use the latest 24 months.</p>
+    </div>
+    <div class="table-scroll">
+      <table class="score-table">
+        <thead id="score-head">
+          <tr>
+            <th data-col="project">Development</th>
+            <th data-col="bedroomType">Bedrooms</th>
+            <th data-col="sales" class="num">Sales</th>
+            <th data-col="psf" class="num">Median PSF</th>
+            <th data-col="value">Value</th>
+            <th data-col="liquidity">Liquidity</th>
+            <th data-col="age">Age</th>
+            <th data-col="mrt">MRT</th>
+            <th data-col="overall">Overall</th>
+            <th data-col="layout" title="Experimental: from reviewed floor plans of a few developments only. Not part of Overall.">Layout β</th>
+            <th aria-label="Watch or compare"></th>
+          </tr>
+        </thead>
+        <tbody id="score-body"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <span class="pag-info" id="score-pag-info"></span>
+      <div class="pag-btns" id="score-pag-btns"></div>
+    </div>
+  </div>
+
+    <div class="real-only-note" id="scores-sample-note">Scores need the real URA data.</div>
+  </section>
+
+  <!-- FINDER -->
+  <section class="tab-panel" id="tab-finder" role="tabpanel" hidden>
+    <div class="tool-card">
+      <div class="tool-hdr">
+        <div>
+          <h3>Property Finder</h3>
+          <p class="tool-sub">Every criterion starts empty. Set only the ones that matter to you. Your choices are saved in this browser only and are never sent anywhere.</p>
+        </div>
+        <button type="button" class="btn-reset" id="fd-reset">↺ Clear criteria</button>
+      </div>
+      <form class="fd-grid" id="fd-form" autocomplete="off" onsubmit="return false">
+        <fieldset class="fd-group">
+          <legend>Budget (typical price today)</legend>
+          <div class="fd-row"><label>From $<input type="number" id="fd-pmin" min="0" step="50000" inputmode="numeric" placeholder="any"></label>
+          <label>To $<input type="number" id="fd-pmax" min="0" step="50000" inputmode="numeric" placeholder="any"></label></div>
+        </fieldset>
+        <fieldset class="fd-group">
+          <legend>Bedrooms</legend>
+          <div class="fd-checks" id="fd-br"></div>
+        </fieldset>
+        <fieldset class="fd-group">
+          <legend>Area</legend>
+          <div class="fd-checks" id="fd-seg"></div>
+          <div class="fd-checks fd-districts" id="fd-dist"></div>
+        </fieldset>
+        <fieldset class="fd-group">
+          <legend>Tenure</legend>
+          <div class="fd-checks" id="fd-ten"></div>
+          <label class="fd-line">Lease left at least <input type="number" id="fd-lease" min="0" max="99" placeholder="any"> years</label>
+        </fieldset>
+        <fieldset class="fd-group">
+          <legend>Age</legend>
+          <label class="fd-line">Completed at most <input type="number" id="fd-age" min="0" max="80" placeholder="any"> years ago</label>
+          <label class="fd-check"><input type="checkbox" id="fd-uc"> Leave out developments not yet built</label>
+        </fieldset>
+        <fieldset class="fd-group">
+          <legend>Location</legend>
+          <label class="fd-line">MRT within <select id="fd-mrt"><option value="">any distance</option><option>300</option><option>500</option><option>750</option><option>1000</option></select> m</label>
+          <label class="fd-line">Primary school within <select id="fd-school"><option value="">any distance</option><option>500</option><option>1000</option><option>2000</option></select> m</label>
+        </fieldset>
+        <fieldset class="fd-group">
+          <legend>Market</legend>
+          <label class="fd-line">At least <input type="number" id="fd-sales" min="3" placeholder="3"> sales in 24 months</label>
+          <label class="fd-line">Gross rental yield at least <input type="number" id="fd-yield" min="0" max="10" step="0.1" placeholder="any"> %</label>
+        </fieldset>
+        <fieldset class="fd-group fd-weights">
+          <legend>How much each score counts in the ranking</legend>
+          <div id="fd-weights"></div>
+          <p class="tool-note">0 leaves a score out. Each match is the weighted average of the scores a development has; it needs scores covering at least 60% of the total weight, otherwise it is listed last with no match score.</p>
+        </fieldset>
+      </form>
+    </div>
+    <div class="table-card">
+      <div class="table-hdr">
+        <div><h3>Matches</h3><div class="table-meta" id="fd-meta"></div></div>
+      </div>
+      <div class="table-scroll">
+        <table class="score-table">
+          <thead><tr><th>Development</th><th>Bedrooms</th><th class="num">Typical price</th><th class="num">Median PSF</th><th class="num">Gross yield</th><th>Value</th><th>Liquidity</th><th>Age</th><th>MRT</th><th>School</th><th>Match</th><th></th></tr></thead>
+          <tbody id="fd-body"></tbody>
+        </table>
+      </div>
+      <div class="pagination"><span class="pag-info" id="fd-pag-info"></span><div class="pag-btns" id="fd-pag-btns"></div></div>
+    </div>
+  </section>
+
+  <!-- COMPARE -->
+  <section class="tab-panel" id="tab-compare" role="tabpanel" hidden>
+    <div class="tool-card">
+      <div class="tool-hdr">
+        <div>
+          <h3>Compare</h3>
+          <p class="tool-sub">Up to 4 developments side by side. Add them with <span class="ic-demo">⇄</span> in the Scores, Finder or Watchlist tabs, or search below.</p>
+        </div>
+        <button type="button" class="btn-reset" id="cmp-clear">Clear all</button>
+      </div>
+      <div class="cmp-add">
+        <div class="combo" style="flex:1 1 260px;max-width:380px">
+          <input type="text" id="cmp-search" class="combo-input" placeholder="Add a development…" autocomplete="off" aria-label="Add a development to compare">
+          <ul class="combo-list" id="cmp-list" hidden></ul>
+        </div>
+      </div>
+      <div class="table-scroll"><table class="cmp-table" id="cmp-table"></table></div>
+      <div class="cmp-chart" id="cmp-chart-wrap" hidden>
+        <div class="ct">Median PSF by quarter</div>
+        <div class="cs">Each development's own sales for that bedroom type, not adjusted. Quarters with fewer than 3 sales are left out.</div>
+        <div style="position:relative;height:260px"><canvas id="c-compare"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WATCHLIST -->
+  <section class="tab-panel" id="tab-watch" role="tabpanel" hidden>
+    <div class="table-card">
+      <div class="table-hdr">
+        <div>
+          <h3>Watchlist</h3>
+          <div class="table-meta">Saved in this browser only. Add with <span class="ic-demo">☆</span> in the Scores or Finder tabs. The change is from the median PSF when you added it to the median of sales since.</div>
+        </div>
+        <button type="button" class="btn-reset" id="wl-export">Copy list</button>
+      </div>
+      <div class="table-scroll">
+        <table class="score-table">
+          <thead><tr><th>Development</th><th>Bedrooms</th><th>Added</th><th class="num">PSF then</th><th class="num">Sales since</th><th class="num">PSF since</th><th class="num">Change</th><th>Latest sale</th><th>Overall</th><th></th></tr></thead>
+          <tbody id="wl-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALCULATORS -->
+  <section class="tab-panel" id="tab-calc" role="tabpanel" hidden>
+    <div class="calc-tabs" role="tablist" aria-label="Calculators">
+      <button type="button" class="calc-tab" data-calc="invest" aria-selected="true">Buy &amp; hold return</button>
+      <button type="button" class="calc-tab" data-calc="yield" aria-selected="false">Rental yield</button>
+      <button type="button" class="calc-tab" data-calc="sell" aria-selected="false">Sell or keep</button>
+    </div>
+    <p class="tool-note calc-note">Enter your own numbers. Nothing leaves this browser. Duty and tax rates are IRAS and MAS rules checked on 20 December 2026; check <a href="https://www.iras.gov.sg/taxes/stamp-duty/for-property" target="_blank" rel="noopener">IRAS</a> before you rely on them. This is arithmetic, not advice.</p>
+    <div class="calc-prefill">
+      <label>Fill price and rent from <select id="calc-from"><option value="">a development in Compare or Watchlist…</option></select></label>
+    </div>
+
+    <div class="calc" id="calc-invest">
+      <div class="calc-in">
+        <h4>Purchase</h4>
+        <label>Price $<input type="number" id="ci-price" min="0" step="10000"></label>
+        <label>Buyer <select id="ci-profile"><option value="SC">Singapore citizen</option><option value="PR">Permanent resident</option><option value="FR">Foreigner</option><option value="EN">Company or other entity</option></select></label>
+        <label>Residential properties already owned <select id="ci-owned"><option value="0">None</option><option value="1">One</option><option value="2">Two or more</option></select></label>
+        <label>Legal and other buying costs $<input type="number" id="ci-legal" min="0" step="500" value="3000"></label>
+        <h4>Loan</h4>
+        <label>Loan, % of price <input type="number" id="ci-ltv" min="0" max="75" step="1" value="75"></label>
+        <label>Interest rate % a year <input type="number" id="ci-rate" min="0" max="15" step="0.05" value="2.8"></label>
+        <label>Loan tenure, years <input type="number" id="ci-tenure" min="1" max="35" value="30"></label>
+        <h4>Holding</h4>
+        <label>Years held <input type="number" id="ci-years" min="1" max="40" value="5"></label>
+        <label>Price growth % a year <input type="number" id="ci-growth" min="-20" max="20" step="0.1" value="2"></label>
+        <label>Monthly rent $ (0 if you live in it) <input type="number" id="ci-rent" min="0" step="100" value="0"></label>
+        <label>Months a year without a tenant <input type="number" id="ci-vacancy" min="0" max="12" step="0.5" value="1"></label>
+        <label>Monthly maintenance fee $<input type="number" id="ci-maint" min="0" step="10" value="350"></label>
+        <label>Annual property tax $<input type="number" id="ci-ptax" min="0" step="50" value="1200"></label>
+        <label>Other yearly costs $ (repairs, insurance, agent) <input type="number" id="ci-other" min="0" step="100" value="1500"></label>
+        <label>Selling costs % of sale price <input type="number" id="ci-sellcost" min="0" max="10" step="0.1" value="2.2"></label>
+      </div>
+      <div class="calc-out" id="ci-out"></div>
+    </div>
+
+    <div class="calc" id="calc-yield" hidden>
+      <div class="calc-in">
+        <h4>Property</h4>
+        <label>Price $<input type="number" id="cy-price" min="0" step="10000"></label>
+        <label>Monthly rent $<input type="number" id="cy-rent" min="0" step="100"></label>
+        <label>Months a year without a tenant <input type="number" id="cy-vacancy" min="0" max="12" step="0.5" value="1"></label>
+        <h4>Costs</h4>
+        <label>Monthly maintenance fee $<input type="number" id="cy-maint" min="0" step="10" value="350"></label>
+        <label>Annual value $ (IRAS estimate; blank = 12 × rent) <input type="number" id="cy-av" min="0" step="100" placeholder="12 × rent"></label>
+        <label>Agent fee, months of rent per year <input type="number" id="cy-agent" min="0" max="2" step="0.25" value="0.5"></label>
+        <label>Repairs and insurance $ a year <input type="number" id="cy-repairs" min="0" step="100" value="1000"></label>
+        <label>Rental income tax % (your marginal rate) <input type="number" id="cy-tax" min="0" max="24" step="0.5" value="0"></label>
+        <h4>Loan (optional)</h4>
+        <label>Loan amount $<input type="number" id="cy-loan" min="0" step="10000" value="0"></label>
+        <label>Interest rate % a year <input type="number" id="cy-rate" min="0" max="15" step="0.05" value="2.8"></label>
+      </div>
+      <div class="calc-out" id="cy-out"></div>
+    </div>
+
+    <div class="calc" id="calc-sell" hidden>
+      <div class="calc-in">
+        <h4>Today</h4>
+        <label>Value today $<input type="number" id="cs-value" min="0" step="10000"></label>
+        <label>Loan outstanding $<input type="number" id="cs-loan" min="0" step="10000" value="0"></label>
+        <label>Interest rate % a year <input type="number" id="cs-rate" min="0" max="15" step="0.05" value="2.8"></label>
+        <label>Years left on the loan <input type="number" id="cs-tenure" min="1" max="35" value="20"></label>
+        <label>Bought on <input type="date" id="cs-bought"></label>
+        <label>Selling costs % of sale price <input type="number" id="cs-sellcost" min="0" max="10" step="0.1" value="2.2"></label>
+        <h4>If you keep it</h4>
+        <label>Years to compare over <input type="number" id="cs-years" min="1" max="30" value="5"></label>
+        <label>Price growth % a year <input type="number" id="cs-growth" min="-20" max="20" step="0.1" value="2"></label>
+        <label>Monthly rent $ (0 if you live in it) <input type="number" id="cs-rent" min="0" step="100" value="0"></label>
+        <label>Rent you would pay elsewhere if you sell, $ a month <input type="number" id="cs-altrent" min="0" step="100" value="0"></label>
+        <label>Holding costs $ a year (maintenance, tax, repairs) <input type="number" id="cs-costs" min="0" step="100" value="6000"></label>
+        <h4>If you sell it</h4>
+        <label>Return on the cash freed, % a year <input type="number" id="cs-alt" min="-10" max="20" step="0.1" value="3"></label>
+      </div>
+      <div class="calc-out" id="cs-out"></div>
+    </div>
+  </section>
+
+  <!-- BACKTEST -->
+  <section class="tab-panel" id="tab-backtest" role="tabpanel" hidden>
+    <div class="tool-card">
+      <div class="tool-hdr">
+        <div>
+          <h3>Backtest</h3>
+          <p class="tool-sub">Scores worked out with only the sales known at an earlier date, then compared with how each development's median PSF moved afterwards. Higher scores should have done better if a score is useful.</p>
+        </div>
+      </div>
+      <div class="bt-controls">
+        <label>Scores as at <select id="bt-asof"></select></label>
+        <label>Score <select id="bt-score"><option value="overall">Overall</option><option value="value">Value</option><option value="liquidity">Liquidity</option><option value="age">Age</option><option value="mrt">MRT</option></select></label>
+        <label>Bedrooms <select id="bt-br"><option value="">All</option></select></label>
+        <button type="button" class="btn-primary bt-run" id="bt-run">Run backtest</button>
+      </div>
+      <div id="bt-out" class="bt-out"></div>
+      <div class="cmp-chart" id="bt-chart-wrap" hidden><div style="position:relative;height:260px"><canvas id="c-backtest"></canvas></div></div>
+      <p class="tool-note" id="bt-caveat">Caveats: unit counts, completion years and MRT distances are today's, so a station that opened after the as-at date already counts. Changes compare raw median PSF in the 12 months before the as-at date with the latest 12 months, so a different mix of unit sizes or floors also moves them. Past patterns need not repeat.</p>
+    </div>
+  </section>
+
+  <div class="footer">
+    Singapore Condo Price Tracker · Built with Chart.js · All figures in SGD<br>
+    Data source: <a href="https://eservice.ura.gov.sg/maps/api/" target="_blank" style="color:var(--blue)">URA Data Service API</a> · © Urban Redevelopment Authority, Singapore · For personal use only
+  </div>
+</div><!-- /main -->
+
+<!-- ══ MODAL ══ -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-card">
+    <div class="modal-h">🔌 Load Real URA Transaction Data</div>
+    <div class="modal-sub">
+      Two ways to load real Singapore condo transaction data from the URA Data Service API (free account required).
+    </div>
+
+    <!-- Option A: Python script (recommended) -->
+    <div class="modal-alt" style="margin-bottom:14px">
+      <h4>Option A — Python script (recommended)</h4>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Fetches ~5 years of data, saves as <code>ura_data.js</code> in the same folder, then auto-loads on refresh.</div>
+      <div class="code-block">pip install requests
+python fetch_ura_data.py</div>
+      <div style="font-size:11px;color:var(--muted)">Place <strong>ura_data.js</strong> next to <strong>index.html</strong>, then refresh this page.</div>
+      <button class="btn-primary" style="margin-top:10px;max-width:220px" onclick="retryLoadRealData()">⟳ Check for ura_data.js now</button>
+    </div>
+
+    <div class="modal-divider">or</div>
+
+    <!-- Option B: Browser fetch -->
+    <div>
+      <h4 style="font-size:12px;font-weight:700;margin-bottom:8px">Option B — Fetch directly in browser</h4>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">
+        Register for a free Access Key at
+        <a href="https://eservice.ura.gov.sg/maps/api/" target="_blank" style="color:var(--blue)">eservice.ura.gov.sg/maps/api/</a>,
+        then generate a daily Token.
+      </div>
+      <div class="mfield">
+        <label>Access Key</label>
+        <input type="text" id="m-key" placeholder="e.g. xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off">
+      </div>
+      <div class="mfield">
+        <label>Daily Token (generate fresh each day)</label>
+        <input type="text" id="m-token" placeholder="Paste your daily token here" autocomplete="off">
+      </div>
+      <div class="modal-msg" id="m-msg"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-primary" id="m-fetch-btn" onclick="browserFetch()">
+        Fetch from URA API
+      </button>
+      <button class="btn-secondary" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Real data, when it exists alongside this file. Loaded with a plain script
+     tag rather than fetch() so the dashboard works when index.html is opened
+     directly from disk: browsers block fetch() of local files under the file://
+     origin. A missing file is a harmless 404 - the fetch path below still runs,
+     and the built-in sample data remains the last resort. -->
+<script>
+// Written with a cache-busting query so a refreshed ura_data.js is always picked
+// up - both the browser cache and Netlify's CDN would otherwise serve the old
+// copy, which looks exactly like a failed fetch. document.write is deliberate:
+// it blocks parsing, so window.URA_DATA is set before the main script runs.
+// A dynamically appended script would race it.
+document.write('<scr' + 'ipt src="ura_data.js?v=' + Date.now() + '"><\/scr' + 'ipt>');
+// Floor-plan bedroom counts by project and size (see bedroom-data/). Optional:
+// without it every bedroom count is the size estimate, as before.
+document.write('<scr' + 'ipt src="bedroom_map.js?v=' + Date.now() + '"><\/scr' + 'ipt>');
+document.write('<scr' + 'ipt src="mrt_distance.js?v=' + Date.now() + '"><\/scr' + 'ipt>');
+// Unit counts and completion years for the development scores (see project-data/).
+document.write('<scr' + 'ipt src="project_facts.js?v=' + Date.now() + '"><\/scr' + 'ipt>');
+// Rent medians, school and amenity distances, experimental layout scores (all optional).
+document.write('<scr' + 'ipt src="rent_summary.js?v=' + Date.now() + '"><\/scr' + 'ipt>');
+document.write('<scr' + 'ipt src="amenity_distance.js?v=' + Date.now() + '"><\/scr' + 'ipt>');
+document.write('<scr' + 'ipt src="floorplan_score.js?v=' + Date.now() + '"><\/scr' + 'ipt>');
+</script>
+
+<script>
+'use strict';
+// ══════════════════════════════════════════════════════
+//  SAMPLE DATA GENERATION (fallback)
+// ══════════════════════════════════════════════════════
+const SAMPLE_PROJECTS = [
+  {n:"The Sail @ Marina Bay",      d:"D01",tt:"Leasehold",t:"99-year",  p:2250,v:300},
+  {n:"One Shenton",                d:"D01",tt:"Leasehold",t:"99-year",  p:2100,v:280},
+  {n:"Marina Bay Residences",      d:"D01",tt:"Leasehold",t:"99-year",  p:2400,v:350},
+  {n:"Icon Village",               d:"D02",tt:"Leasehold",t:"99-year",  p:1900,v:240},
+  {n:"Skysuites @ Anson",          d:"D02",tt:"Freehold", t:"Freehold", p:2050,v:270},
+  {n:"Stirling Residences",        d:"D03",tt:"Leasehold",t:"99-year",  p:1860,v:220},
+  {n:"Avenue South Residence",     d:"D03",tt:"Leasehold",t:"99-year",  p:1920,v:230},
+  {n:"Queens Peak",                d:"D03",tt:"Leasehold",t:"99-year",  p:1750,v:200},
+  {n:"Reflections at Keppel Bay",  d:"D04",tt:"Leasehold",t:"99-year",  p:1980,v:320},
+  {n:"Corals at Keppel Bay",       d:"D04",tt:"Leasehold",t:"99-year",  p:2150,v:350},
+  {n:"Caribbean at Keppel Bay",    d:"D04",tt:"Leasehold",t:"99-year",  p:1700,v:250},
+  {n:"Normanton Park",             d:"D05",tt:"Leasehold",t:"99-year",  p:1620,v:200},
+  {n:"Kent Ridge Hill Residences", d:"D05",tt:"Leasehold",t:"99-year",  p:1710,v:215},
+  {n:"Cairnhill 16",               d:"D09",tt:"Freehold", t:"Freehold", p:3250,v:500},
+  {n:"8 Saint Thomas",             d:"D09",tt:"Freehold", t:"Freehold", p:3550,v:560},
+  {n:"The Orchard Residences",     d:"D09",tt:"Leasehold",t:"99-year",  p:3050,v:480},
+  {n:"Leedon Residence",           d:"D09",tt:"Freehold", t:"Freehold", p:2850,v:430},
+  {n:"Gramercy Park",              d:"D10",tt:"Freehold", t:"Freehold", p:2950,v:460},
+  {n:"The Nassim",                 d:"D10",tt:"Freehold", t:"Freehold", p:3850,v:620},
+  {n:"Ardmore Park",               d:"D10",tt:"Freehold", t:"Freehold", p:3450,v:520},
+  {n:"One Holland Village",        d:"D10",tt:"Leasehold",t:"99-year",  p:2650,v:380},
+  {n:"Tanglin Hill",               d:"D10",tt:"Freehold", t:"999-year", p:3200,v:490},
+  {n:"8 Napier",                   d:"D11",tt:"Freehold", t:"Freehold", p:2650,v:410},
+  {n:"Viva",                       d:"D11",tt:"Freehold", t:"Freehold", p:2350,v:360},
+  {n:"The Glyndebourne",           d:"D11",tt:"Freehold", t:"Freehold", p:2250,v:330},
+  {n:"The Tre Ver",                d:"D13",tt:"Leasehold",t:"99-year",  p:1620,v:185},
+  {n:"The Woodleigh Residences",   d:"D13",tt:"Leasehold",t:"99-year",  p:1780,v:215},
+  {n:"Parc Esta",                  d:"D14",tt:"Leasehold",t:"99-year",  p:1560,v:175},
+  {n:"The Antares",                d:"D14",tt:"Leasehold",t:"99-year",  p:1620,v:190},
+  {n:"Amber Park",                 d:"D15",tt:"Freehold", t:"Freehold", p:2250,v:330},
+  {n:"The Meyerise",               d:"D15",tt:"Freehold", t:"Freehold", p:2150,v:310},
+  {n:"Seaside Residences",         d:"D15",tt:"Leasehold",t:"99-year",  p:1830,v:255},
+  {n:"One Amber",                  d:"D15",tt:"Freehold", t:"Freehold", p:1980,v:275},
+  {n:"Grandeur Park Residences",   d:"D16",tt:"Leasehold",t:"99-year",  p:1420,v:165},
+  {n:"Parc Komo",                  d:"D16",tt:"Freehold", t:"Freehold", p:1580,v:195},
+  {n:"Treasure at Tampines",       d:"D18",tt:"Leasehold",t:"99-year",  p:1260,v:135},
+  {n:"Pasir Ris 8",                d:"D18",tt:"Leasehold",t:"99-year",  p:1360,v:155},
+  {n:"Affinity at Serangoon",      d:"D19",tt:"Leasehold",t:"99-year",  p:1420,v:165},
+  {n:"The Florence Residences",    d:"D19",tt:"Leasehold",t:"99-year",  p:1360,v:152},
+  {n:"Kovan Residences",           d:"D19",tt:"Freehold", t:"Freehold", p:1520,v:185},
+  {n:"The Garden Residences",      d:"D20",tt:"Leasehold",t:"99-year",  p:1620,v:195},
+  {n:"Bishan Loft",                d:"D20",tt:"Freehold", t:"Freehold", p:1580,v:185},
+  {n:"The Hillier",                d:"D21",tt:"Leasehold",t:"99-year",  p:1320,v:152},
+  {n:"Lakeville",                  d:"D22",tt:"Leasehold",t:"99-year",  p:1320,v:152},
+  {n:"Hillsta",                    d:"D23",tt:"Leasehold",t:"99-year",  p:1215,v:130},
+  {n:"Bukit 828",                  d:"D23",tt:"Freehold", t:"Freehold", p:1370,v:162},
+  {n:"Parc Botannia",              d:"D25",tt:"Leasehold",t:"99-year",  p:1120,v:120},
+  {n:"North Park Residences",      d:"D27",tt:"Leasehold",t:"99-year",  p:1110,v:118},
+  {n:"Riverfront Residences",      d:"D28",tt:"Leasehold",t:"99-year",  p:1220,v:132},
+];
+const BR_SIZES = {"Studio":[400,540],"1-Bedroom":[500,660],"2-Bedroom":[650,960],"3-Bedroom":[960,1420],"4-Bedroom":[1420,2050],"5-Bedroom":[2050,2800],"Penthouse":[2200,5000]};
+const BR_MULT  = {"Studio":1.08,"1-Bedroom":1.05,"2-Bedroom":1.00,"3-Bedroom":0.95,"4-Bedroom":0.90,"5-Bedroom":0.88,"Penthouse":1.15};
+// Calibrated PSF index through 2025; extended automatically for later years so the
+// sample series never falls behind the current calendar year.
+const YR_TREND_BASE = {2020:1.000,2021:1.050,2022:1.125,2023:1.180,2024:1.230,2025:1.260};
+const YR_DRIFT      = 0.025;   // assumed ~2.5% p.a. beyond the calibrated range
+const NOW_YEAR      = new Date().getFullYear();
+const NOW_MONTH     = new Date().getMonth() + 1;
+const YR_TREND = (() => {
+  const t = Object.assign({}, YR_TREND_BASE);
+  const lastCalibrated = Math.max(...Object.keys(t).map(Number));
+  for (let y = lastCalibrated + 1; y <= NOW_YEAR; y++) {
+    t[y] = +(t[y-1] * (1 + YR_DRIFT)).toFixed(3);
+  }
+  return t;
+})();
+const SAMPLE_YEARS = Object.keys(YR_TREND).map(Number).sort((a,b)=>a-b);
+const BRS      = ["Studio","1-Bedroom","2-Bedroom","3-Bedroom","4-Bedroom","5-Bedroom","Penthouse"];
+const BRP      = [0.08,0.18,0.40,0.65,0.88,1.00];
+
+function mkRng(s){return()=>{s=(s*9301+49297)%233280;return s/233280;};}
+
+function getSizeBand(sqft) {
+  if (sqft <  500) return '< 500';
+  if (sqft <  600) return '500-600';
+  if (sqft <  700) return '600-700';
+  if (sqft <  800) return '700-800';
+  if (sqft <  900) return '800-900';
+  if (sqft < 1000) return '900-1,000';
+  if (sqft < 1200) return '1,000-1,200';
+  if (sqft < 1500) return '1,200-1,500';
+  return '> 1,500';
+}
+
+function generateSampleData() {
+  const rng = mkRng(42);
+  const out = [];
+  SAMPLE_PROJECTS.forEach(proj => {
+    const n = Math.floor(rng()*22)+14;
+    for(let i=0;i<n;i++){
+      const r=rng(); const br=BRS[BRP.findIndex(p=>r<p)];
+      const yr=SAMPLE_YEARS[Math.floor(rng()*SAMPLE_YEARS.length)];
+      const mo=Math.ceil(rng()*(yr===NOW_YEAR?NOW_MONTH:12));
+      const [lo,hi]=BR_SIZES[br];
+      const size=Math.round(lo+rng()*(hi-lo));
+      const psf=Math.round(proj.p*YR_TREND[yr]*BR_MULT[br]*(0.83+rng()*0.34)/10)*10;
+      const txnVal=Math.round(psf*size/10000)*10000;
+      out.push({project:proj.n,district:proj.d,tenureType:proj.tt,tenure:proj.t,
+                bedroomType:br,sizeBand:getSizeBand(size),size,psf,transactionValue:txnVal,
+                year:yr,month:mo,marketSegment:"",saleType:"",propertyType:"Condominium",floorRange:""});
+    }
+  });
+  return out;
+}
+
+// ══════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════
+const SAMPLE_DATA = generateSampleData();
+let ACTIVE_DATA   = SAMPLE_DATA;
+let IS_REAL       = false;
+let filteredData  = [];
+let curPage       = 1;
+const PAGE_SIZE   = 15;
+let sortCol = 'psf', sortDir = 'desc';
+
+// ══════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════
+const avg  = a => a.length ? a.reduce((s,x)=>s+x,0)/a.length : 0;
+const med  = a => { if(!a.length) return 0; const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2); return s.length%2?s[m]:(s[m-1]+s[m])/2; };
+const fmtP = v => '$'+Math.round(v).toLocaleString();
+const fmtM = v => v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+Math.round(v).toLocaleString();
+
+function getYears(data) { return [...new Set((data||ACTIVE_DATA).map(x=>x.year))].filter(Boolean).sort(); }
+
+// ══════════════════════════════════════════════════════
+//  REAL-DATA LOADER
+// ══════════════════════════════════════════════════════
+let DATA_FETCHED_AT = null;   // 'YYYY-MM-DD' stamped in by fetch_ura_data.py
+
+function decodeURAData(d) {
+  const SALE_MAP = {'1':'New Sale','2':'Sub-sale','3':'Resale'};
+  if (d && d.fetchedAt) DATA_FETCHED_AT = d.fetchedAt;
+  function fix(o) { if (SALE_MAP[o.saleType]) o.saleType = SALE_MAP[o.saleType]; return o; }
+  if (Array.isArray(d)) { d.forEach(fix); return d; }
+  if (d && d.cols && d.rows) {
+    const {cols, rows, meta} = d;
+    const lu = {};
+    if (meta) cols.forEach((c,i) => { if (meta[c]) lu[i] = meta[c]; });
+    return rows.map(row => {
+      const o = {};
+      cols.forEach((c,i) => { o[c] = (i in lu) ? lu[i][row[i]] : row[i]; });
+      return fix(o);
+    });
+  }
+  return [];
+}
+function tryLoadRealData() {
+  return new Promise(async (resolve) => {
+    if (window.URA_DATA && (Array.isArray(window.URA_DATA) ? window.URA_DATA.length : window.URA_DATA.rows)) {
+      window.URA_DATA = decodeURAData(window.URA_DATA);
+      resolve(true); return;
+    }
+    try {
+      const resp = await fetch('ura_data.js?' + Date.now());
+      if (!resp.ok) { resolve(false); return; }
+      const text = await resp.text();
+      const jsonStr = text.replace(/^\/\/[^\n]*\n/, '').replace(/^window\.URA_DATA=/, '').replace(/;\s*$/, '');
+      window.URA_DATA = JSON.parse(jsonStr);
+      window.URA_DATA = decodeURAData(window.URA_DATA);
+      resolve(!!(window.URA_DATA && window.URA_DATA.length));
+    } catch(e) { resolve(false); }
+  });
+}
+
+function retryLoadRealData() {
+  setMsg('info','⏳ Checking for ura_data.js…');
+  tryLoadRealData().then(ok => {
+    if (ok) { activateRealData(window.URA_DATA); closeModal(); }
+    else     setMsg('err','ura_data.js not found in the same folder as this HTML file. Run fetch_ura_data.py first.');
+  });
+}
+
+// Whole months elapsed since the data was pulled from URA.
+function monthsSinceFetch() {
+  if (!DATA_FETCHED_AT) return null;
+  const d = new Date(DATA_FETCHED_AT + 'T00:00:00');
+  if (isNaN(d)) return null;
+  const now = new Date();
+  let m = (now.getFullYear()-d.getFullYear())*12 + (now.getMonth()-d.getMonth());
+  if (now.getDate() < d.getDate()) m--;
+  return Math.max(0, m);
+}
+
+// URA publishes on a monthly cycle, so anything a month or more old is due a refresh.
+function freshnessNote() {
+  if (!DATA_FETCHED_AT) return '';
+  const m = monthsSinceFetch();
+  const asOf = ` · Data as of <strong>${DATA_FETCHED_AT}</strong>`;
+  if (m === null || m < 1) return asOf;
+  const age = m === 1 ? '1 month' : `${m} months`;
+  return `${asOf} · <span class="stale-flag">⚠️ ${age} old — run fetch_ura_data.py to refresh</span>`;
+}
+
+// Keep the header's coverage range in step with whatever data is loaded.
+function updateHeaderRange() {
+  const yrs = getYears();
+  const el  = document.getElementById('header-sub');
+  if (!el || !yrs.length) return;
+  el.textContent = `PSF & transaction analytics · District · Project · Bedroom · Tenure · ${Math.min(...yrs)}–${Math.max(...yrs)}`;
+}
+
+// ══════════════════════════════════════════════════════
+//  BEDROOM COUNTS FROM FLOOR PLANS
+// ══════════════════════════════════════════════════════
+// URA gives floor area only, so bedroomType starts as a size-band guess, which
+// misreads many layouts. Where bedroom_map.js has the project and exact size,
+// the floor-plan count replaces the guess and brBasis records where it came from:
+//   plan     - published floor plan (confidence verified or high)
+//   listing  - a listing only (confidence estimated)
+//   conflict - sources disagree; the size estimate is kept
+//   size     - no lookup entry; the size estimate is kept
+// brSizeRule keeps the original guess so the table can show what changed.
+let BR_COVERAGE = null;
+function brLabel(n) { return +n === 0 ? 'Studio' : `${n}-Bedroom`; }
+function applyBedroomMap(data) {
+  const m = window.BEDROOM_MAP;
+  const lookup = new Map();
+  if (m && Array.isArray(m.cols) && Array.isArray(m.rows)) {
+    const c = n => m.cols.indexOf(n);
+    const [P, S, B, L, C, U] = ['project','size_sqft','bedrooms','layout_type','confidence','source_url'].map(c);
+    if ([P, S, B, C].every(i => i >= 0)) {
+      m.rows.forEach(r => lookup.set(r[P] + '|' + r[S],
+        { br: String(r[B]), layout: L >= 0 ? r[L] : '', conf: String(r[C]).toLowerCase(), url: U >= 0 ? r[U] : '' }));
+    }
+  }
+  // Floor-range rules: where one size has different layouts on different floors,
+  // a rule gives the count for one URA floor band. Used only when the size has no single count.
+  const floorLookup = new Map();
+  const fl = m && m.floors;
+  if (fl && Array.isArray(fl.cols) && Array.isArray(fl.rows)) {
+    const c = n => fl.cols.indexOf(n);
+    const [P, S, F, B, L, C, U] = ['project','size_sqft','floor_range','bedrooms','layout_type','confidence','source_url'].map(c);
+    if ([P, S, F, B].every(i => i >= 0)) {
+      fl.rows.forEach(r => floorLookup.set(r[P] + '|' + r[S] + '|' + r[F],
+        { br: String(r[B]), layout: L >= 0 ? r[L] : '', conf: C >= 0 ? String(r[C]).toLowerCase() : 'high',
+          url: U >= 0 ? r[U] : '', floors: r[F] }));
+    }
+  }
+  const projects = new Set();
+  let plan = 0, listing = 0, changed = 0;
+  data.forEach(x => {
+    if (x.brSizeRule === undefined) x.brSizeRule = x.bedroomType;   // idempotent on reload
+    x.bedroomType = x.brSizeRule;
+    x.brBasis = 'size'; x.brNote = '';
+    let e = lookup.get(x.project + '|' + x.size);
+    if (!e || e.conf === 'ambiguous' || !/^[0-6]$/.test(e.br)) {
+      const f = floorLookup.get(x.project + '|' + x.size + '|' + x.floorRange);
+      if (f && /^[0-6]$/.test(f.br)) e = { ...f, layout: `${f.layout ? f.layout + ', ' : ''}floors ${f.floors}` };
+    }
+    if (!e) return;
+    if (e.conf === 'ambiguous' || !/^[0-6]$/.test(e.br)) {
+      x.brBasis = 'conflict';
+      x.brNote = `Floor plans disagree for this size (${e.br} bedrooms); showing the size estimate.`;
+      return;
+    }
+    // The filters and charts stop at 5-Bedroom, so a 6+ bedroom plan keeps its
+    // size-rule group (in practice Penthouse) and says so in the note.
+    const over = +e.br > 5;
+    x.bedroomType = over ? x.brSizeRule : brLabel(e.br);
+    x.brBasis = e.conf === 'estimated' ? 'listing' : 'plan';
+    x.brNote = `${x.brBasis === 'plan' ? 'Floor plan' : 'Listing'}${e.layout ? ': ' + e.layout : ''}` +
+               (over ? ` · ${e.br} bedrooms, grouped under ${x.brSizeRule}`
+                     : x.bedroomType !== x.brSizeRule ? ` · size estimate said ${x.brSizeRule}` : '');
+    if (x.brBasis === 'plan') plan++; else listing++;
+    if (x.bedroomType !== x.brSizeRule) changed++;
+    projects.add(x.project);
+  });
+  BR_COVERAGE = { plan, listing, changed, projects: projects.size, total: data.length, updated: m && m.updated };
+  return BR_COVERAGE;
+}
+
+// MRT distances come from mrt_distance.js (location-data/location_data.js), one
+// row per project: nearest open MRT station exit, straight line, plus a closer
+// station that has not opened yet, if any.
+let MRT_COVERAGE = null;
+function applyMrtDistance(data) {
+  const m = window.MRT_DISTANCE;
+  const lookup = new Map();
+  if (m && Array.isArray(m.cols) && Array.isArray(m.rows)) {
+    const c = n => m.cols.indexOf(n);
+    const [P, S, E, D, SS, SD, SO] = ['project','station','exit','dist_m','soon_station','soon_dist_m','soon_opens'].map(c);
+    if ([P, S, D].every(i => i >= 0)) m.rows.forEach(r => lookup.set(r[P], {
+      station: r[S], exit: E >= 0 ? r[E] : '', dist: +r[D],
+      soon: SS >= 0 && r[SS] ? { station: r[SS], dist: +r[SD], opens: r[SO] } : null }));
+  }
+  const projects = new Set(); let sales = 0;
+  data.forEach(x => {
+    const e = lookup.get(x.project);
+    x.mrtStation = e ? e.station : ''; x.mrtExit = e ? e.exit : '';
+    x.mrtDist = e && isFinite(e.dist) ? e.dist : Infinity;   // Infinity sorts unlocated projects last
+    x.mrtSoon = e ? e.soon : null;
+    if (e) { sales++; projects.add(x.project); }
+  });
+  MRT_COVERAGE = { sales, projects: projects.size, total: data.length, updated: m && m.updated };
+  return MRT_COVERAGE;
+}
+function mrtNote() {
+  const c = MRT_COVERAGE;
+  return c && c.sales ? ' · MRT distance is a straight line to the nearest station exit.' : '';
+}
+function fmtDist(m) { return m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 10) * 10 + ' m'; }
+function mrtCell(t) {
+  if (!t.mrtStation) return '<span style="color:#94a3b8">—</span>';
+  const exit = t.mrtExit ? `, exit ${escAttr(t.mrtExit)}` : '';
+  let s = `<span title="${escAttr(t.mrtStation + ' MRT' + exit)} (straight line)">${escAttr(t.mrtStation)} · ${fmtDist(t.mrtDist)}</span>`;
+  if (t.mrtSoon) s += `<span class="br-src br-listing" title="${escAttr(`${t.mrtSoon.station} MRT, ${fmtDist(t.mrtSoon.dist)}, expected to open ${t.mrtSoon.opens}`)}">new ${fmtDist(t.mrtSoon.dist)}</span>`;
+  return s;
+}
+
+// ══════════════════════════════════════════════════════
+//  DEVELOPMENT SCORES
+// ══════════════════════════════════════════════════════
+// One row per development x bedroom type, from the last 24 months of sales up to
+// the latest month in the data. Scores run 0-100, higher is better:
+//   Value     - median PSF against comparable sales (same bedroom type, tenure, age
+//               group and district, widening to the market segment when there are too
+//               few). Every sale is first brought to today's price level with its
+//               segment's quarterly resale trend. At par = 50; each 1% cheaper adds 2.5,
+//               scaled down when there are few sales (n / (n + 10)).
+//   Liquidity - resales and sub-sales a year as a share of total units, ranked against
+//               other completed developments. Needs the unit count (project_facts.js).
+//   Age       - 100 when new or not yet built, minus 3 for every year since completion.
+//   MRT       - 100 within 200 m of a station exit, falling to 0 at 1.2 km (straight line).
+// Overall is the plain average of the scores that exist, when at least three do.
+// computeScores takes an as-of month so past scores can be rebuilt later (backtesting).
+const SCORE_WINDOW = 24;        // months
+const SCORE_MIN_SALES = 3;      // sales in the window for a row to appear
+let SCORES = null;
+let scoreSort = { col: 'overall', dir: 'desc' }, scorePage = 1;
+const SCORE_PAGE = 20;
+
+function parseLease(t) {
+  const s = String(t || '');
+  if (/freehold/i.test(s)) return { years: Infinity, start: null };
+  const y = s.match(/^(\d+)\s*-?\s*(?:yrs?|years?)\b/i), st = s.match(/from\s+(\d{4})/i);
+  return { years: y ? +y[1] : null, start: st ? +st[1] : null };
+}
+// Three tenure groups for filters and charts: Freehold, 999-year (any lease of
+// 900+ years) and Leasehold (everything shorter, mostly 99-year).
+function tenureGroup(t) {
+  const s = String(t || '');
+  if (/freehold/i.test(s)) return 'Freehold';
+  const y = s.match(/^(\d+)\s*-?\s*(?:yrs?|years?)\b/i);
+  return y && +y[1] >= 900 ? '999-year' : 'Leasehold';
+}
+function tenureGroupOf(x) { return x._tg || (x._tg = tenureGroup(x.tenure)); }
+const clampScore = v => Math.max(0, Math.min(100, Math.round(v)));
+function medianSorted(a) { const n = a.length; return n ? (n % 2 ? a[n >> 1] : (a[n / 2 - 1] + a[n / 2]) / 2) : NaN; }
+function mostCommon(map) { let best = null, n = -1; map.forEach((c, k) => { if (c > n) { n = c; best = k; } }); return best; }
+
+function computeScores(data, asOf) {
+  if (!data.length) return null;
+  const ym = x => x.year * 12 + (x.month || 1) - 1;
+  const end = asOf != null ? asOf : data.reduce((m, x) => Math.max(m, ym(x)), 0);
+  const start = end - SCORE_WINDOW + 1;
+  const asOfYear = Math.floor(end / 12);
+  const q = x => Math.floor(ym(x) / 3);
+
+  // Quarterly resale price index by market segment, used to bring every sale to today's level.
+  const qv = new Map();
+  data.forEach(x => {
+    if (x.saleType === 'New Sale' || ym(x) > end) return;
+    const k = x.marketSegment + '|' + q(x);
+    if (!qv.has(k)) qv.set(k, []);
+    qv.get(k).push(x.psf);
+  });
+  const idx = {};
+  const qMin = Math.floor(data.reduce((m, x) => Math.min(m, ym(x)), Infinity) / 3), qEnd = Math.floor(end / 3);
+  ['CCR', 'RCR', 'OCR'].forEach(seg => {
+    idx[seg] = {}; let last = null;
+    for (let qq = qMin; qq <= qEnd; qq++) {
+      const a = qv.get(seg + '|' + qq);
+      if (a && a.length >= 50) { a.sort((p, r) => p - r); last = medianSorted(a); }
+      idx[seg][qq] = last;
+    }
+    // Quarters before the first full one borrow the first known value.
+    const first = Object.values(idx[seg]).find(v => v != null);
+    for (let qq = qMin; qq <= qEnd; qq++) if (idx[seg][qq] == null) idx[seg][qq] = first;
+  });
+  const adj = x => { const s = idx[x.marketSegment]; return s && s[q(x)] ? x.psf * s[qEnd] / s[q(x)] : x.psf; };
+
+  // Per-development facts: segment, tenure, completion year, units.
+  const facts = new Map();
+  const pf = window.PROJECT_FACTS;
+  if (pf && pf.cols && pf.rows) {
+    const c = n => pf.cols.indexOf(n);
+    const [P, U, Y] = ['project', 'total_units', 'completion_year'].map(c);
+    pf.rows.forEach(r => facts.set(r[P], { units: U >= 0 ? r[U] : null, year: Y >= 0 ? r[Y] : null }));
+  }
+  const proj = new Map();
+  data.forEach(x => {
+    if (ym(x) > end) return;
+    let p = proj.get(x.project);
+    if (!p) proj.set(x.project, p = { seg: new Map(), ten: new Map(), pt: new Map(), dist: x.district,
+      firstNew: Infinity, firstResale: Infinity, resales: 0, mrt: x });
+    p.seg.set(x.marketSegment, (p.seg.get(x.marketSegment) || 0) + 1);
+    p.ten.set(x.tenure, (p.ten.get(x.tenure) || 0) + 1);
+    p.pt.set(x.propertyType, (p.pt.get(x.propertyType) || 0) + 1);
+    if (x.saleType === 'New Sale') p.firstNew = Math.min(p.firstNew, x.year);
+    else { p.firstResale = Math.min(p.firstResale, x.year); if (ym(x) >= start) p.resales++; }
+  });
+  proj.forEach((p, name) => {
+    p.segment = mostCommon(p.seg); p.tenure = mostCommon(p.ten); p.propertyType = mostCommon(p.pt);
+    const lease = parseLease(p.tenure);
+    p.tenureClass = p.propertyType === 'Executive Condominium' ? 'EC'
+                  : (lease.years === Infinity || lease.years >= 900) ? 'FH' : 'LH';
+    p.leaseLeft = (lease.years && lease.years < 900 && lease.start) ? lease.years - (asOfYear - lease.start) : null;
+    const f = facts.get(name) || {};
+    const fy = f.year && String(f.year).match(/^(\d{4})(e?)$/);
+    if (fy) { p.completion = +fy[1]; p.completionSrc = fy[2] ? 'expected' : 'facts'; }
+    else if (lease.start && lease.years < 900) { p.completion = lease.start + 4; p.completionSrc = 'lease'; }
+    else if (p.firstNew < Infinity && p.firstResale > p.firstNew + 1) { p.completion = p.firstNew + 4; p.completionSrc = 'launch'; }
+    else { p.completion = null; p.completionSrc = null; }
+    p.age = p.completion == null ? null : asOfYear - p.completion;
+    p.built = p.age != null && p.age >= 0;
+    p.ageBand = p.age == null ? null : p.age < 0 ? 'uc' : p.age <= 5 ? '0-5' : p.age <= 15 ? '6-15' : p.age <= 30 ? '16-30' : '30+';
+    p.units = f.units || null;
+    p.turnover = (p.units && p.built) ? p.resales / p.units / (SCORE_WINDOW / 12) : null;
+    p.mrtDist = isFinite(p.mrt.mrtDist) ? p.mrt.mrtDist : null;
+    p.mrtStation = p.mrt.mrtStation || null;
+  });
+
+  // Liquidity: percentile of annual turnover among built developments with a unit count.
+  const turns = [...proj.values()].filter(p => p.turnover != null).map(p => p.turnover).sort((a, b) => a - b);
+  const pctRank = v => { let lo = 0, hi = turns.length; while (lo < hi) { const m = (lo + hi) >> 1; if (turns[m] < v) lo = m + 1; else hi = m; } return turns.length > 1 ? 100 * lo / (turns.length - 1) : 50; };
+
+  // Sales in the window, grouped by development x bedroom type and by comparable set.
+  const groups = new Map(), comps = new Map();
+  const LEVELS = [
+    { id: 'district',     label: 'same district, tenure and age group', key: (b, p) => p.ageBand && [b, p.tenureClass, p.ageBand, 'D' + p.dist] },
+    { id: 'segment',      label: 'same market segment, tenure and age group', key: (b, p) => p.ageBand && [b, p.tenureClass, p.ageBand, p.segment] },
+    { id: 'district-any', label: 'same district and tenure, any age', key: (b, p) => [b, p.tenureClass, 'any', 'D' + p.dist] },
+    { id: 'segment-any',  label: 'same market segment and tenure, any age', key: (b, p) => [b, p.tenureClass, 'any', p.segment] },
+  ];
+  data.forEach(x => {
+    const t = ym(x); if (t < start || t > end) return;
+    const p = proj.get(x.project), v = adj(x), b = x.bedroomType;
+    const gk = x.project + '|' + b;
+    let g = groups.get(gk);
+    if (!g) groups.set(gk, g = { project: x.project, bedroomType: b, vals: [], sizes: [], prices: [], resales: 0 });
+    g.vals.push(v);
+    g.sizes.push(x.size);
+    g.prices.push(x.transactionValue * v / x.psf);   // price brought to today's level like the PSF
+    if (x.saleType !== 'New Sale') g.resales++;
+    LEVELS.forEach(L => {
+      const k = L.key(b, p); if (!k) return;
+      const ck = L.id + '|' + k.join('|');
+      let c = comps.get(ck);
+      if (!c) comps.set(ck, c = { list: [], byProj: new Map() });
+      c.list.push([v, x.project]);
+      c.byProj.set(x.project, (c.byProj.get(x.project) || 0) + 1);
+    });
+  });
+  comps.forEach(c => c.list.sort((a, b) => a[0] - b[0]));
+
+  const rows = [];
+  groups.forEach(g => {
+    if (g.vals.length < SCORE_MIN_SALES) return;
+    const p = proj.get(g.project);
+    g.vals.sort((a, b) => a - b);
+    const med = medianSorted(g.vals);
+    g.sizes.sort((a, b) => a - b); g.prices.sort((a, b) => a - b);
+    let comp = null;
+    for (const L of LEVELS) {
+      const k = L.key(g.bedroomType, p); if (!k) continue;
+      const c = comps.get(L.id + '|' + k.join('|')); if (!c) continue;
+      const own = c.byProj.get(g.project) || 0;
+      const n = c.list.length - own, np = c.byProj.size - (own ? 1 : 0);
+      if (n < 20 || np < 3) continue;
+      const vals = own ? c.list.filter(e => e[1] !== g.project).map(e => e[0]) : c.list.map(e => e[0]);
+      comp = { med: medianSorted(vals), n, projects: np, level: L.id, label: L.label };
+      break;
+    }
+    const diff = comp ? med / comp.med - 1 : null;
+    // Few sales make a median unreliable, so the score is pulled toward 50:
+    // 10 sales count half, 30 sales three quarters.
+    const w = g.vals.length / (g.vals.length + 10);
+    const value = diff == null ? null : clampScore(50 + w * (-250 * diff));
+    const liquidity = p.turnover == null ? null : clampScore(pctRank(p.turnover));
+    const age = p.age == null ? null : p.age < 0 ? 100 : clampScore(100 - 3 * p.age);
+    const mrt = p.mrtDist == null ? null : clampScore(100 * (1200 - Math.max(200, p.mrtDist)) / 1000);
+    const parts = [value, liquidity, age, mrt].filter(v => v != null);
+    rows.push({
+      project: g.project, bedroomType: g.bedroomType, district: p.dist, segment: p.segment,
+      propertyType: p.propertyType, tenure: p.tenure, tenureClass: p.tenureClass, leaseLeft: p.leaseLeft,
+      sales: g.vals.length, resalesPerYear: g.resales / (SCORE_WINDOW / 12), psf: med,
+      size: medianSorted(g.sizes), price: medianSorted(g.prices),
+      comp, diff, value, units: p.units, turnover: p.turnover, liquidity,
+      completion: p.completion, completionSrc: p.completionSrc, ageYears: p.age, age,
+      mrtDist: p.mrtDist, mrtStation: p.mrtStation, mrt,
+      overall: parts.length >= 3 ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : null,
+    });
+  });
+  const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const lbl = t => `${mon[t % 12]} ${Math.floor(t / 12)}`;
+  return { rows, from: lbl(start), to: lbl(end), end, withUnits: turns.length };
+}
+
+// Rows that pass the filters which make sense for a development x bedroom row.
+function scoresFiltered() {
+  if (!SCORES) return [];
+  const pick = id => { const v = selVals(id); return v.length ? new Set(v) : null; };
+  const d = pick('f-district'), br = pick('f-bedroom'), t = pick('f-tenure'), seg = pick('f-segment'), pt = pick('f-proptype');
+  const pj = document.getElementById('f-project').value;
+  const mr = document.getElementById('f-mrt').value;
+  const mrtOk = r => mr === 'all' || (mr === 'unknown' ? r.mrtDist == null
+    : mr === 'far' ? (r.mrtDist != null && r.mrtDist > 1000) : (r.mrtDist != null && r.mrtDist <= +mr));
+  return SCORES.rows.filter(r =>
+    (!d || d.has(r.district)) && (!br || br.has(r.bedroomType)) && (!t || t.has(tenureGroup(r.tenure))) &&
+    (!seg || seg.has(r.segment)) && (!pt || pt.has(r.propertyType)) && mrtOk(r) &&
+    (pj === 'all' || r.project === pj));
+}
+
+function scoreChip(score, sub, tip, extraClass) {
+  if (score == null) return `<span class="sc sc-na" title="${escAttr(tip || '')}">—${sub ? ` <span class="sc-sub">${sub}</span>` : ''}</span>`;
+  const cls = score >= 70 ? 'sc-hi' : score >= 40 ? 'sc-mid' : 'sc-lo';
+  return `<span class="sc ${extraClass || ''}" title="${escAttr(tip || '')}"><span class="sc-n ${cls}">${score}</span>${sub ? `<span class="sc-sub">${sub}</span>` : ''}</span>`;
+}
+
+function renderScores() {
+  const card = document.getElementById('score-card');
+  const ready = IS_REAL && SCORES && SCORES.rows.length;
+  document.getElementById('scores-sample-note').hidden = !!ready;
+  if (!ready) { card.hidden = true; return; }
+  card.hidden = false;
+  const rows = scoresFiltered();
+  const { col, dir } = scoreSort;
+  const val = r => col === 'project' ? r.project + ' ' + r.bedroomType : r[col];
+  rows.sort((a, b) => {
+    const va = val(a), vb = val(b);
+    if (va == null && vb == null) return 0;
+    if (va == null) return 1;               // blanks last either way
+    if (vb == null) return -1;
+    const c = typeof va === 'string' ? va.localeCompare(vb) : va - vb;
+    return dir === 'asc' ? c : -c;
+  });
+  const pages = Math.max(1, Math.ceil(rows.length / SCORE_PAGE));
+  scorePage = Math.min(scorePage, pages);
+  const page = rows.slice((scorePage - 1) * SCORE_PAGE, scorePage * SCORE_PAGE);
+
+  document.getElementById('score-meta').textContent =
+    `${rows.length.toLocaleString()} development × bedroom rows · sales ${SCORES.from} – ${SCORES.to} · prices adjusted to ${SCORES.to}`;
+  document.querySelectorAll('#score-head th').forEach(h => {
+    const on = h.dataset.col === col;
+    h.classList.toggle('sorted', on);
+    h.setAttribute('aria-sort', on ? (dir === 'asc' ? 'ascending' : 'descending') : 'none');
+    h.dataset.label = h.dataset.label || h.textContent;
+    h.textContent = h.dataset.label + (on ? (dir === 'asc' ? ' ↑' : ' ↓') : '');
+  });
+
+  const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 100)) + '%';
+  const tbody = document.getElementById('score-body');
+  if (!page.length) {
+    tbody.innerHTML = '<tr><td colspan="11" class="no-data">No developments match the selected filters.</td></tr>';
+  } else {
+    tbody.innerHTML = page.map(r => {
+      const valueTip = r.comp
+        ? `Median ${fmtP(r.psf)} psf vs ${fmtP(r.comp.med)} for ${r.comp.n.toLocaleString()} sales in ${r.comp.projects} other developments (${r.comp.label}).` +
+          (r.sales < 5 ? ` Only ${r.sales} sales - treat with care.` : '')
+        : 'Too few comparable sales to judge value.';
+      const liqTip = r.turnover != null
+        ? `${(r.turnover * 100).toFixed(1)}% of ${r.units.toLocaleString()} units resold a year; this bedroom type ${r.resalesPerYear.toFixed(1)} resales a year.`
+        : r.ageYears != null && r.ageYears < 0 ? 'Not built yet, so no resale record.'
+        : 'Unit count not collected yet for this development.';
+      const ageSub = r.ageYears == null ? '' : r.ageYears < 0 ? `TOP ${r.completion}` : `${r.completionSrc === 'facts' ? '' : '~'}${r.ageYears} yr${r.ageYears === 1 ? '' : 's'}`;
+      const ageTip = r.ageYears == null ? 'Completion year not known.'
+        : (r.ageYears < 0 ? `Expected completion ${r.completion}.` : `Completed ${r.completionSrc === 'facts' ? '' : 'about '}${r.completion}` +
+           (r.completionSrc === 'lease' ? ' (estimated from the lease start).' : r.completionSrc === 'launch' ? ' (estimated from the launch year).' : '.')) +
+          (r.leaseLeft != null ? ` About ${r.leaseLeft} years of lease left.` : r.tenureClass === 'FH' ? ' Freehold or 999-year.' : '');
+      const mrtTip = r.mrtDist != null ? `${r.mrtStation} MRT, ${fmtDist(r.mrtDist)} in a straight line.` : 'Location not known.';
+      return `<tr>
+        <td class="bld">${escAttr(r.project)}<div class="sc-sub">${r.district} · ${r.segment || ''} · ${r.tenureClass === 'FH' ? 'Freehold' : r.tenureClass === 'EC' ? 'EC' : 'Leasehold'}</div></td>
+        <td>${r.bedroomType}</td>
+        <td class="num">${r.sales}</td>
+        <td class="num">${fmtP(r.psf)}</td>
+        <td>${scoreChip(r.value, r.diff == null ? '' : pct(r.diff), valueTip)}</td>
+        <td>${scoreChip(r.liquidity, r.turnover == null ? '' : (r.turnover * 100).toFixed(1) + '%/yr', liqTip)}</td>
+        <td>${scoreChip(r.age, ageSub, ageTip)}</td>
+        <td>${scoreChip(r.mrt, r.mrtDist == null ? '' : fmtDist(r.mrtDist), mrtTip)}</td>
+        <td>${scoreChip(r.overall, '', r.overall == null ? 'Needs at least three scores.' : 'Average of value, liquidity, age and MRT.', 'sc-overall')}</td>
+        <td>${r.layout == null ? '<span class="sc-na">—</span>' : scoreChip(r.layout, '', r.layoutNote)}</td>
+        <td class="acts">${actButtons(rowKey(r))}</td>
+      </tr>`;
+    }).join('');
+  }
+  document.getElementById('score-pag-info').textContent = rows.length
+    ? `${((scorePage - 1) * SCORE_PAGE + 1).toLocaleString()}–${Math.min(scorePage * SCORE_PAGE, rows.length).toLocaleString()} of ${rows.length.toLocaleString()}` : '';
+  const btns = document.getElementById('score-pag-btns');
+  btns.innerHTML = '';
+  const mk = (label, p, disabled, active, aria) => {
+    const b = document.createElement('button');
+    b.className = 'pb' + (active ? ' active' : ''); b.textContent = label; b.disabled = disabled;
+    if (aria) b.setAttribute('aria-label', aria);
+    b.addEventListener('click', () => { scorePage = p; renderScores(); });
+    btns.appendChild(b);
+  };
+  mk('‹', scorePage - 1, scorePage <= 1, false, 'Previous page');
+  let lo = Math.max(1, scorePage - 2); const hi = Math.min(pages, lo + 4); lo = Math.max(1, hi - 4);
+  for (let p = lo; p <= hi; p++) mk(String(p), p, false, p === scorePage);
+  mk('›', scorePage + 1, scorePage >= pages, false, 'Next page');
+}
+
+function initScoreTable() {
+  document.querySelectorAll('#score-head th').forEach(h => {
+    h.tabIndex = 0;
+    const go = () => {
+      const c = h.dataset.col;
+      scoreSort = { col: c, dir: scoreSort.col === c && scoreSort.dir === 'desc' ? 'asc'
+                                 : (c === 'project' || c === 'bedroomType') && scoreSort.col !== c ? 'asc' : 'desc' };
+      scorePage = 1; renderScores();
+    };
+    h.addEventListener('click', go);
+    h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  const hb = document.getElementById('score-help-btn'), hp = document.getElementById('score-help');
+  hb.addEventListener('click', () => { hp.hidden = !hp.hidden; hb.setAttribute('aria-expanded', String(!hp.hidden)); });
+}
+
+function bedroomCoverageNote() {
+  const c = BR_COVERAGE;
+  if (!c || !(c.plan + c.listing)) return ' · Bedroom type estimated from floor area.';
+  const pct = v => (100 * v / c.total).toFixed(c.total && 100 * v / c.total < 1 ? 2 : 1);
+  return ` · Bedrooms from floor plans${c.listing ? ' or listings' : ''} for <strong>${pct(c.plan + c.listing)}%</strong> of sales ` +
+         `(${c.projects} project${c.projects === 1 ? '' : 's'}), estimated from floor area for the rest.`;
+}
+
+function activateRealData(data) {
+  applyBedroomMap(data);
+  applyMrtDistance(data);
+  SCORES = computeScores(data);
+  enrichScores(SCORES, data);
+  ACTIVE_DATA = data;
+  IS_REAL     = true;
+  document.getElementById('src-badge').textContent = `✅ URA Real Data · ${data.length.toLocaleString()} txns`;
+  document.getElementById('src-badge').classList.add('real');
+  const b = document.getElementById('data-banner');
+  b.className = 'data-banner real';
+  const yrs = getYears();
+  // One wrapping span: the banner is a flex row, and bare text plus <strong>s
+  // would otherwise become separate flex items laid out as columns.
+  b.innerHTML = `<span>✅ Loaded <strong>${data.length.toLocaleString()} real URA transactions</strong> (${Math.min(...yrs)}–${Math.max(...yrs)})${bedroomCoverageNote()}${mrtNote()}${freshnessNote()}</span>`;
+  // Show URA-only filters
+  document.querySelectorAll('.fg.ura-only').forEach(el => el.classList.add('visible'));
+  if (!MRT_COVERAGE.sales) document.getElementById('fg-mrt').classList.remove('visible');
+  document.querySelectorAll('.col-ura').forEach(el => el.style.display = '');
+  if (!MRT_COVERAGE.sales) document.querySelectorAll('.col-mrt').forEach(el => el.style.display = 'none');
+  initFilters();
+  updateHeaderRange();
+  update();
+  if (currentTab !== 'market' && currentTab !== 'scores') renderTab(currentTab);
+}
+
+// ══════════════════════════════════════════════════════
+//  BROWSER FETCH (CORS may block — handled gracefully)
+// ══════════════════════════════════════════════════════
+async function browserFetch() {
+  const key   = document.getElementById('m-key').value.trim();
+  const token = document.getElementById('m-token').value.trim();
+  if (!key || !token) { setMsg('err','Please enter both Access Key and Daily Token.'); return; }
+
+  const btn = document.getElementById('m-fetch-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="progress-ring"></span> Fetching batches 1–4…';
+  setMsg('info','Contacting URA Data Service API…');
+
+  const BASE    = 'https://eservice.ura.gov.sg/uraDataService/invokeUraDS/v1';
+  const headers = { 'AccessKey': key, 'Token': token };
+  const all     = [];
+  const SQM2FT  = 10.7639;
+  const SALE    = {'1':'New Sale','2':'Sub-sale','3':'Resale'};
+  const PROPOK  = new Set(['Condominium','Apartment','Executive Condominium']);
+
+  function areaToRoom(sqm) {
+    const f=sqm*SQM2FT;
+    if(f<=430) return 'Studio';
+    if(f<=650) return '1-Bedroom';
+    if(f<=970) return '2-Bedroom';
+    if(f<=1300)return '3-Bedroom';
+    if(f<=2000)return '4-Bedroom';
+    return 'Penthouse';
+  }
+  function parseTen(s) {
+    if(!s||s.toLowerCase()==='freehold') return ['Freehold','Freehold'];
+    if(s.includes('999')) return ['Leasehold','999-year'];
+    if(s.includes('99'))  return ['Leasehold','99-year'];
+    return ['Leasehold','Leasehold'];
+  }
+  function parseDate(d) {
+    if(!d||d.length!==4) return [null,null];
+    const mm=+d.slice(0,2),yy=+d.slice(2);
+    return (mm>=1&&mm<=12)?[2000+yy,mm]:[null,null];
+  }
+
+  try {
+    for (let b = 1; b <= 4; b++) {
+      setMsg('info', `Fetching batch ${b}/4…`);
+      const r = await fetch(`${BASE}?service=PMI_Resi_Transaction&batch=${b}`, { headers });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const data = await r.json();
+      if (data.Status !== 'Success') throw new Error(data.Message || 'API error');
+
+      for (const proj of data.Result || []) {
+        const name = (proj.project||'').replace(/\b\w/g,c=>c.toUpperCase());
+        const seg  = proj.marketSegment || '';
+        for (const tx of proj.transaction || []) {
+          if (!PROPOK.has(tx.propertyType)) continue;
+          const sqm   = parseFloat(tx.area || 0);
+          const price = parseFloat(tx.price || 0);
+          if (sqm<=0 || price<=0) continue;
+          const sqft  = Math.round(sqm * SQM2FT);
+          const psf   = Math.round(price / sqft);
+          const [yr,mo] = parseDate(tx.contractDate);
+          if (!yr) continue;
+          const [tt,tl] = parseTen(tx.tenure);
+          all.push({
+            project:proj.project?name:'Unknown', district:`D${(tx.district||'00').padStart(2,'0')}`,
+            tenureType:tt, tenure:tl, bedroomType:areaToRoom(sqm),
+            sizeBand:getSizeBand(sqft),
+            size:sqft, psf, transactionValue:Math.round(price/1000)*1000,
+            year:yr, month:mo, marketSegment:seg, propertyType:tx.propertyType||'',
+            floorRange:tx.floorRange||'', saleType:SALE[tx.typeOfSale]||''
+          });
+        }
+      }
+    }
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = 'Fetch from URA API';
+    const isCORS = e.message.includes('Failed to fetch') || e.message.includes('NetworkError');
+    if (isCORS) {
+      setMsg('err', `CORS blocked — browser cannot call URA API directly. Use the Python script instead:\n  python fetch_ura_data.py --key YOUR_KEY --token YOUR_TOKEN`);
+    } else {
+      setMsg('err', `Error: ${e.message}`);
+    }
+    return;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Fetch from URA API';
+
+  if (!all.length) { setMsg('err','No records returned. Token may have expired — generate a fresh one.'); return; }
+  setMsg('ok', `✓ Loaded ${all.length.toLocaleString()} transactions.`);
+  window.URA_DATA = all;
+  DATA_FETCHED_AT = new Date().toISOString().slice(0,10);   // fetched live, so it is current
+  activateRealData(all);
+  setTimeout(closeModal, 1200);
+}
+
+// ══════════════════════════════════════════════════════
+//  FILTERS — POPULATION
+// ══════════════════════════════════════════════════════
+// ── Multi-select dropdowns ────────────────────────────
+// Each one keeps a hidden <select multiple> as the source of truth, so the rest of
+// the page reads it like any other filter. Nothing ticked means "all".
+const MULTI_FILTERS = {
+  'f-district':  { one:'district',  many:'districts',  grid:true },
+  'f-bedroom':   { one:'type',      many:'types' },
+  'f-sizeband':  { one:'size band', many:'size bands' },
+  'f-year':      { one:'year',      many:'years' },
+  'f-month':     { one:'month',     many:'months', grid:true },
+  'f-tenure':    { one:'tenure',    many:'tenures' },
+  'f-segment':   { one:'segment',   many:'segments' },
+  'f-saletype':  { one:'sale type', many:'sale types' },
+  'f-proptype':  { one:'type',      many:'types' },
+};
+const MS = {};
+
+function selVals(id) {
+  return [...document.getElementById(id).selectedOptions].map(o=>o.value).filter(v=>v!=='all');
+}
+
+function msSummary(id) {
+  const m = MS[id], picked = [...m.sel.selectedOptions];
+  if (!picked.length) return m.allLabel;
+  const names = picked.map(o=>o.textContent);
+  const joined = names.join(', ');
+  return (picked.length <= 3 && joined.length <= 22) ? joined
+       : `${picked.length} ${picked.length===1 ? MULTI_FILTERS[id].one : MULTI_FILTERS[id].many}`;
+}
+
+function msRefresh(id) {
+  const m = MS[id]; if (!m) return;
+  m.list.innerHTML = '';
+  [...m.sel.options].forEach((o, i)=>{
+    const lab = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = o.selected; cb.dataset.i = i;
+    lab.append(cb, document.createTextNode(o.textContent));
+    m.list.appendChild(lab);
+  });
+  msSync(id);
+}
+
+// Updates the button and header text from the hidden select.
+function msSync(id) {
+  const m = MS[id], n = m.sel.selectedOptions.length, text = msSummary(id);
+  m.btn.textContent = text;
+  m.btn.title = n ? [...m.sel.selectedOptions].map(o=>o.textContent).join(', ') : '';
+  m.btn.setAttribute('aria-label', `${m.labelText}: ${text}`);
+  m.btn.classList.toggle('has-value', n > 0);
+  m.count.textContent = n ? `${n} selected` : `${m.allLabel} — tick to narrow`;
+  m.clear.disabled = !n;
+}
+
+function msChanged(id) {
+  msSync(id);
+  MS[id].sel.dispatchEvent(new Event('change', { bubbles:true }));
+}
+
+function msClear(id, silent) {
+  const m = MS[id]; if (!m) return;
+  [...m.sel.options].forEach(o=>o.selected=false);
+  m.list.querySelectorAll('input').forEach(cb=>cb.checked=false);
+  silent ? msSync(id) : msChanged(id);
+}
+
+function msOpen(id, open) {
+  Object.keys(MS).forEach(k=>{
+    const m = MS[k], o = open && k===id;
+    m.panel.hidden = !o;
+    m.btn.setAttribute('aria-expanded', String(o));
+    if (o) {   // keep the panel on screen when the filter sits near the right edge
+      m.panel.style.left = ''; m.panel.style.right = '';
+      if (m.panel.getBoundingClientRect().right > document.documentElement.clientWidth - 8) {
+        m.panel.style.left = 'auto'; m.panel.style.right = '0';
+      }
+    }
+  });
+}
+
+function initMultiSelects() {
+  Object.entries(MULTI_FILTERS).forEach(([id, cfg])=>{
+    const sel = document.getElementById(id);
+    const allOpt = sel.querySelector('option[value="all"]');
+    const allLabel = allOpt ? allOpt.textContent : 'All';
+    if (allOpt) allOpt.remove();
+    sel.multiple = true; sel.hidden = true;
+    [...sel.options].forEach(o=>o.selected=false);
+    const labelText = sel.parentElement.querySelector('label')?.textContent.trim() || id;
+
+    const wrap  = document.createElement('div');    wrap.className = 'ms';
+    const btn   = document.createElement('button'); btn.type = 'button'; btn.className = 'ms-btn';
+    btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
+    const panel = document.createElement('div');    panel.className = 'ms-panel'; panel.hidden = true;
+    panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', labelText);
+    const head  = document.createElement('div');    head.className = 'ms-head';
+    const count = document.createElement('span');
+    const clear = document.createElement('button'); clear.type = 'button'; clear.className = 'ms-clear'; clear.textContent = 'Clear';
+    const list  = document.createElement('div');    list.className = 'ms-list' + (cfg.grid ? ' grid' : '');
+    head.append(count, clear); panel.append(head, list); wrap.append(btn, panel);
+    sel.after(wrap);
+    btn.id = id + '-btn';
+    const lab = sel.parentElement.querySelector('label'); if (lab) lab.htmlFor = btn.id;
+
+    MS[id] = { sel, btn, panel, list, count, clear, allLabel, labelText };
+
+    btn.addEventListener('click', e=>{ e.stopPropagation(); msOpen(id, panel.hidden); });
+    panel.addEventListener('click', e=>e.stopPropagation());
+    clear.addEventListener('click', ()=>msClear(id));
+    list.addEventListener('change', e=>{
+      const cb = e.target; if (cb.type !== 'checkbox') return;
+      MS[id].sel.options[+cb.dataset.i].selected = cb.checked;
+      msChanged(id);
+    });
+    panel.addEventListener('keydown', e=>{ if (e.key==='Escape') { msOpen(id, false); btn.focus(); } });
+    msRefresh(id);
+  });
+  document.addEventListener('click', ()=>msOpen(null, false));
+  document.addEventListener('keydown', e=>{ if (e.key==='Escape') msOpen(null, false); });
+}
+
+// Rebuilds a multi-select's options, keeping whatever was ticked that still exists.
+function setMultiOptions(id, values) {
+  const sel = document.getElementById(id);
+  const cur = new Set(selVals(id));
+  sel.innerHTML = '';
+  values.forEach(v=>{
+    const o=document.createElement('option'); o.value=o.textContent=v; o.selected=cur.has(String(v)); sel.appendChild(o);
+  });
+  msRefresh(id);
+}
+
+function initFilters() {
+  setMultiOptions('f-district', [...new Set(ACTIVE_DATA.map(x=>x.district))].sort());
+  setMultiOptions('f-year', getYears());
+  const tg = new Set(ACTIVE_DATA.map(tenureGroupOf));
+  setMultiOptions('f-tenure', ['Freehold','999-year','Leasehold'].filter(g=>tg.has(g)));
+
+  // Project — a type-ahead rather than a select; see buildProjectIndex().
+  buildProjectIndex();
+}
+
+// ══════════════════════════════════════════════════════
+//  PROJECT SEARCH (type-ahead)
+// ══════════════════════════════════════════════════════
+// A plain <select> held ~2,400 options and was unusable. This keeps the
+// committed value in the hidden #f-project input so getFiltered(), the reset
+// button and the change-event wiring all keep working unchanged.
+
+const PROJ_LIMIT = 60;          // rows rendered per query
+let PROJECT_INDEX = [];         // [{name, lower, count, districts}]
+let projMatches   = [];
+let projActive    = -1;
+
+function buildProjectIndex() {
+  const m = new Map();
+  for (const x of ACTIVE_DATA) {
+    if (!x.project) continue;
+    let e = m.get(x.project);
+    if (!e) { e = { name:x.project, lower:x.project.toLowerCase(), count:0, districts:new Set() }; m.set(x.project, e); }
+    e.count++;
+    if (x.district) e.districts.add(x.district);
+  }
+  PROJECT_INDEX = [...m.values()].sort((a,b) => a.name.localeCompare(b.name));
+
+  // Drop a committed project that the newly loaded data no longer contains.
+  const hidden = document.getElementById('f-project');
+  if (hidden.value !== 'all' && !m.has(hidden.value)) setProject('all', { silent:true });
+
+  const input = document.getElementById('f-project-search');
+  if (input) input.placeholder = `Search ${PROJECT_INDEX.length.toLocaleString()} projects…`;
+}
+
+// Prefix matches rank above interior ones; otherwise alphabetical.
+function matchProjects(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return PROJECT_INDEX;
+  const starts = [], contains = [];
+  for (const p of PROJECT_INDEX) {
+    const i = p.lower.indexOf(q);
+    if (i === 0)     starts.push(p);
+    else if (i > 0)  contains.push(p);
+  }
+  return starts.concat(contains);
+}
+
+const escHtml = t => t.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function highlight(name, query) {
+  const q = query.trim();
+  if (!q) return escHtml(name);
+  const i = name.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return escHtml(name);
+  return escHtml(name.slice(0, i)) + '<mark>' + escHtml(name.slice(i, i + q.length)) + '</mark>' + escHtml(name.slice(i + q.length));
+}
+
+function renderProjectList(query) {
+  const list = document.getElementById('f-project-list');
+  const all  = matchProjects(query);
+  projMatches = all.slice(0, PROJ_LIMIT);
+  projActive  = -1;
+
+  if (!all.length) {
+    list.innerHTML = `<li class="combo-empty">No project matches “${escHtml(query.trim())}”</li>`;
+    return;
+  }
+
+  const rows = projMatches.map((p, i) => {
+    const ds = [...p.districts].sort();
+    const meta = `${p.count.toLocaleString()} txn${p.count === 1 ? '' : 's'} · ${ds.length > 2 ? ds.length + ' districts' : ds.join(', ')}`;
+    return `<li class="combo-opt" role="option" id="proj-opt-${i}" aria-selected="false" data-i="${i}">` +
+           `<span>${highlight(p.name, query)}</span><span class="combo-meta">${meta}</span></li>`;
+  });
+  if (all.length > projMatches.length) {
+    rows.push(`<li class="combo-more">${(all.length - projMatches.length).toLocaleString()} more — keep typing to narrow</li>`);
+  }
+  list.innerHTML = rows.join('');
+}
+
+function openProjectList(query) {
+  renderProjectList(query);
+  const list = document.getElementById('f-project-list');
+  list.hidden = false;
+  document.getElementById('f-project-search').setAttribute('aria-expanded', 'true');
+}
+
+function closeProjectList() {
+  const list = document.getElementById('f-project-list');
+  list.hidden = true;
+  projActive = -1;
+  const input = document.getElementById('f-project-search');
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+}
+
+function setProjectActive(i) {
+  const list = document.getElementById('f-project-list');
+  const opts = [...list.querySelectorAll('.combo-opt')];
+  if (!opts.length) return;
+  projActive = (i + opts.length) % opts.length;
+  opts.forEach((el, n) => {
+    const on = n === projActive;
+    el.classList.toggle('active', on);
+    el.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const el = opts[projActive];
+  el.scrollIntoView({ block:'nearest' });
+  document.getElementById('f-project-search').setAttribute('aria-activedescendant', el.id);
+}
+
+// Commits a selection. 'all' clears the filter. silent:true skips the redraw,
+// used when rebuilding the index for freshly loaded data.
+function setProject(name, opts = {}) {
+  const hidden = document.getElementById('f-project');
+  const input  = document.getElementById('f-project-search');
+  const clear  = document.getElementById('f-project-clear');
+  const isAll  = !name || name === 'all';
+
+  hidden.value  = isAll ? 'all' : name;
+  input.value   = isAll ? ''    : name;
+  input.classList.toggle('has-value', !isAll);
+  clear.hidden  = isAll;
+  closeProjectList();
+
+  if (!opts.silent) hidden.dispatchEvent(new Event('change'));
+}
+
+function initProjectSearch() {
+  const input = document.getElementById('f-project-search');
+  const list  = document.getElementById('f-project-list');
+  const clear = document.getElementById('f-project-clear');
+
+  input.addEventListener('input', () => openProjectList(input.value));
+  input.addEventListener('focus', () => openProjectList(input.value));
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.hidden) { openProjectList(input.value); setProjectActive(0); }
+      else             { setProjectActive(projActive + (e.key === 'ArrowDown' ? 1 : -1)); }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      // Enter with nothing highlighted takes the single best match.
+      const pick = projMatches[projActive >= 0 ? projActive : 0];
+      if (pick) setProject(pick.name);
+    } else if (e.key === 'Escape') {
+      if (!list.hidden) { e.preventDefault(); closeProjectList(); }
+    }
+  });
+
+  // mousedown, not click: it fires before the input's blur.
+  list.addEventListener('mousedown', e => {
+    const li = e.target.closest('.combo-opt');
+    if (!li) return;
+    e.preventDefault();
+    const p = projMatches[+li.dataset.i];
+    if (p) setProject(p.name);
+  });
+
+  clear.addEventListener('click', () => { setProject('all'); input.focus(); });
+
+  // Abandoning a half-typed query reverts to the committed value.
+  input.addEventListener('blur', () => {
+    setTimeout(() => {
+      if (document.activeElement === input) return;
+      closeProjectList();
+      const committed = document.getElementById('f-project').value;
+      input.value = committed === 'all' ? '' : committed;
+    }, 0);
+  });
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.combo')) closeProjectList();
+  });
+}
+
+function getFiltered() {
+  // Multi-select filters give a Set of ticked values, or null when nothing is ticked (= all).
+  const pick = id => { const v = selVals(id); return v.length ? new Set(v) : null; };
+  const d   = pick('f-district');
+  const br  = pick('f-bedroom');
+  const sb  = pick('f-sizeband');
+  const yr  = pick('f-year');
+  const mo  = pick('f-month');
+  const t   = pick('f-tenure');
+  const seg = pick('f-segment');
+  const st  = pick('f-saletype');
+  const pt  = pick('f-proptype');
+  const pj  = document.getElementById('f-project').value;
+  const mr  = document.getElementById('f-mrt').value;
+  const mrtOk = x => mr==='all' ||
+    (mr==='unknown' ? !isFinite(x.mrtDist) : mr==='far' ? (isFinite(x.mrtDist) && x.mrtDist > 1000) : x.mrtDist <= +mr);
+  return ACTIVE_DATA.filter(x =>
+    (!d||d.has(x.district)) && (!br||br.has(x.bedroomType)) && mrtOk(x) &&
+    (!sb||sb.has(x.sizeBand)) &&
+    (!yr||yr.has(String(x.year))) && (!mo||mo.has(String(x.month))) &&
+    (!t||t.has(tenureGroupOf(x))) &&
+    (!seg||seg.has(x.marketSegment)) &&
+    (!st||st.has(x.saleType)) && (!pt||pt.has(x.propertyType)) &&
+    (pj==='all'||x.project===pj)
+  );
+}
+
+// ══════════════════════════════════════════════════════
+//  KPIs
+// ══════════════════════════════════════════════════════
+function updateKPIs(data) {
+  const psfs = data.map(x=>x.psf);
+  const txns = data.map(x=>x.transactionValue);
+  const prjs = new Set(data.map(x=>x.project));
+
+  document.getElementById('kv-psf').textContent = psfs.length ? fmtP(avg(psfs)) : '—';
+  document.getElementById('kv-med').textContent = psfs.length ? fmtP(med(psfs)) : '—';
+  document.getElementById('kv-txn').textContent = txns.length ? fmtM(avg(txns)) : '—';
+  document.getElementById('kv-cnt').textContent = data.length.toLocaleString();
+  document.getElementById('kv-prj').textContent = prjs.size.toLocaleString();
+
+  const minP=psfs.length?psfs.reduce((a,b)=>a<b?a:b):0, maxP=psfs.length?psfs.reduce((a,b)=>a>b?a:b):0;
+  const minT=txns.length?txns.reduce((a,b)=>a<b?a:b):0, maxT=txns.length?txns.reduce((a,b)=>a>b?a:b):0;
+  document.getElementById('ks-psf').textContent = psfs.length ? `Range ${fmtP(minP)} – ${fmtP(maxP)}` : 'per sq ft';
+  document.getElementById('ks-med').textContent = psfs.length ? `P25 ${fmtP(med([...psfs].sort((a,b)=>a-b).slice(0,psfs.length>>1)))} · P75 ${fmtP(med([...psfs].sort((a,b)=>a-b).slice(psfs.length>>1)))}` : '50th percentile';
+  document.getElementById('ks-txn').textContent = txns.length ? `Range ${fmtM(minT)} – ${fmtM(maxT)}` : 'per unit';
+  document.getElementById('ks-cnt').textContent = `${[...new Set(data.map(x=>x.district))].length} districts`;
+  document.getElementById('ks-prj').textContent = 'unique developments';
+}
+
+// ══════════════════════════════════════════════════════
+//  CHARTS
+// ══════════════════════════════════════════════════════
+const CH = {};
+const GRID = '#eff1f5', TF = {size:11};
+const dColor = v => v>=2800?'#C0392B':v>=1800?'#2c4a8c':v>=1400?'#0891b2':'#16a34a';
+function kill(id){if(CH[id]){CH[id].destroy();delete CH[id];}}
+
+function chartDistrict(data) {
+  kill('d'); const ctx=document.getElementById('c-district').getContext('2d');
+  const m={};
+  data.forEach(x=>{(m[x.district]=m[x.district]||[]).push(x.psf);});
+  const L=Object.keys(m).sort(), V=L.map(k=>Math.round(avg(m[k])));
+  CH.d=new Chart(ctx,{type:'bar',data:{labels:L,datasets:[{data:V,backgroundColor:V.map(dColor),borderRadius:5,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` $${c.raw.toLocaleString()} PSF`}}},
+      scales:{x:{grid:{display:false},ticks:{font:TF}},y:{grid:{color:GRID},ticks:{font:TF,callback:v=>'$'+v.toLocaleString()}}}}});
+}
+
+function chartTrend(data) {
+  kill('t'); const ctx=document.getElementById('c-trend').getContext('2d');
+  const brs=['1-Bedroom','2-Bedroom','3-Bedroom','4-Bedroom'];
+  const cols=['#2c4a8c','#C0392B','#16a34a','#d97706'];
+  const yrs=getYears(data);
+  CH.t=new Chart(ctx,{type:'line',
+    data:{labels:yrs,datasets:brs.map((br,i)=>({
+      label:br,borderColor:cols[i],backgroundColor:cols[i]+'22',tension:.4,fill:false,
+      pointRadius:4,pointHoverRadius:6,borderWidth:2,spanGaps:true,
+      data:yrs.map(y=>{const f=data.filter(x=>x.bedroomType===br&&x.year===y);return f.length?Math.round(avg(f.map(x=>x.psf))):null;})
+    }))},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.raw?'$'+c.raw.toLocaleString()+' PSF':'N/A'}`}}},
+      scales:{x:{grid:{display:false},ticks:{font:TF}},y:{grid:{color:GRID},ticks:{font:TF,callback:v=>'$'+v.toLocaleString()}}}}});
+}
+
+function chartBedroom(data) {
+  kill('b'); const ctx=document.getElementById('c-bedroom').getContext('2d');
+  const hasKnown=data.some(x=>x.tenureType==='Freehold'||x.tenureType==='Leasehold');
+  const barOpts={responsive:true,maintainAspectRatio:false,
+    scales:{x:{grid:{display:false},ticks:{font:TF}},y:{grid:{color:GRID},ticks:{font:TF,callback:v=>'$'+v.toLocaleString()}}}};
+  if (!hasKnown) {
+    const vals=BRS.map(br=>{const f=data.filter(x=>x.bedroomType===br);return f.length?Math.round(avg(f.map(x=>x.psf))):null;});
+    CH.b=new Chart(ctx,{type:'bar',data:{labels:BRS,datasets:[{label:'Avg PSF',data:vals,backgroundColor:'#2c4a8c',borderRadius:4,borderSkipped:false}]},
+      options:{...barOpts,plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>` Avg PSF: $${(c.raw||0).toLocaleString()}`}}}}});
+    return;
+  }
+  const fh=BRS.map(br=>{const f=data.filter(x=>x.bedroomType===br&&x.tenureType==='Freehold');return f.length?Math.round(avg(f.map(x=>x.psf))):null;});
+  const lh=BRS.map(br=>{const f=data.filter(x=>x.bedroomType===br&&x.tenureType==='Leasehold');return f.length?Math.round(avg(f.map(x=>x.psf))):null;});
+  CH.b=new Chart(ctx,{type:'bar',data:{labels:BRS,datasets:[
+    {label:'Freehold',data:fh,backgroundColor:'#16a34a',borderRadius:4,borderSkipped:false},
+    {label:'Leasehold',data:lh,backgroundColor:'#2c4a8c',borderRadius:4,borderSkipped:false}]},
+    options:{...barOpts,plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: $${(c.raw||0).toLocaleString()} PSF`}}}}});
+}
+
+function chartTenure(data) {
+  kill('ten'); const ctx=document.getElementById('c-tenure').getContext('2d');
+  const g={};
+  data.forEach(x=>{const k=tenureGroupOf(x);g[k]=(g[k]||0)+1;});
+  const order=['Freehold','999-year','Leasehold'];
+  const colors=['#16a34a','#0891b2','#2c4a8c'];
+  const L=order.filter(k=>g[k]), V=L.map(k=>g[k]);
+  const bg=order.map((k,i)=>({k,c:colors[i]})).filter(x=>g[x.k]).map(x=>x.c);
+  CH.ten=new Chart(ctx,{type:'doughnut',data:{labels:L,datasets:[{data:V,backgroundColor:bg,borderWidth:3,borderColor:'#fff',hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:12,usePointStyle:true}},
+        tooltip:{callbacks:{label:c=>{const tot=c.dataset.data.reduce((a,b)=>a+b,0);return ' '+c.label+': '+c.raw.toLocaleString()+' ('+((c.raw/tot)*100).toFixed(1)+'%)';}}}}}});
+}
+
+function chartTxnVal(data) {
+  kill('tv'); const ctx=document.getElementById('c-txnval').getContext('2d');
+  const hasKnown=data.some(x=>x.tenureType==='Freehold'||x.tenureType==='Leasehold');
+  const barOpts={responsive:true,maintainAspectRatio:false,
+    scales:{x:{grid:{display:false},ticks:{font:TF}},y:{grid:{color:GRID},ticks:{font:TF,callback:v=>fmtM(v)}}}};
+  if (!hasKnown) {
+    const vals=BRS.map(br=>{const f=data.filter(x=>x.bedroomType===br);return f.length?Math.round(avg(f.map(x=>x.transactionValue))/1000)*1000:null;});
+    CH.tv=new Chart(ctx,{type:'bar',data:{labels:BRS,datasets:[{label:'Avg Txn Value',data:vals,backgroundColor:'#0891b2',borderRadius:4,borderSkipped:false}]},
+      options:{...barOpts,plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>` Avg: ${fmtM(c.raw||0)}`}}}}});
+    return;
+  }
+  const fh=BRS.map(br=>{const f=data.filter(x=>x.bedroomType===br&&x.tenureType==='Freehold');return f.length?Math.round(avg(f.map(x=>x.transactionValue))/1000)*1000:null;});
+  const lh=BRS.map(br=>{const f=data.filter(x=>x.bedroomType===br&&x.tenureType==='Leasehold');return f.length?Math.round(avg(f.map(x=>x.transactionValue))/1000)*1000:null;});
+  CH.tv=new Chart(ctx,{type:'bar',data:{labels:BRS,datasets:[
+    {label:'Freehold',data:fh,backgroundColor:'#d97706',borderRadius:4,borderSkipped:false},
+    {label:'Leasehold',data:lh,backgroundColor:'#0891b2',borderRadius:4,borderSkipped:false}]},
+    options:{...barOpts,plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtM(c.raw||0)}`}}}}});
+}
+
+function chartFHLH(data) {
+  kill('fh'); const ctx=document.getElementById('c-fhlh').getContext('2d');
+  const yrs=getYears(data);
+  const hasKnown=data.some(x=>x.tenureType==='Freehold'||x.tenureType==='Leasehold');
+  const lineOpts={responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.raw?'$'+c.raw.toLocaleString()+' PSF':'N/A'}`}}},
+    scales:{x:{grid:{display:false},ticks:{font:TF}},y:{grid:{color:GRID},ticks:{font:TF,callback:v=>'$'+v.toLocaleString()}}}};
+  const mkDs=(label,color,arr)=>({label,borderColor:color,backgroundColor:color+'22',tension:.4,fill:false,pointRadius:4,pointHoverRadius:6,borderWidth:2.5,spanGaps:true,data:arr});
+  if (!hasKnown) {
+    CH.fh=new Chart(ctx,{type:'line',data:{labels:yrs,datasets:[
+      mkDs('All Condos','#2c4a8c',yrs.map(y=>{const f=data.filter(x=>x.year===y);return f.length?Math.round(avg(f.map(x=>x.psf))):null;}))]},options:lineOpts});
+    return;
+  }
+  CH.fh=new Chart(ctx,{type:'line',data:{labels:yrs,datasets:[
+    mkDs('Freehold', '#16a34a',yrs.map(y=>{const f=data.filter(x=>x.tenureType==='Freehold' &&x.year===y);return f.length?Math.round(avg(f.map(x=>x.psf))):null;})),
+    mkDs('Leasehold','#2c4a8c',yrs.map(y=>{const f=data.filter(x=>x.tenureType==='Leasehold'&&x.year===y);return f.length?Math.round(avg(f.map(x=>x.psf))):null;}))]},options:lineOpts});
+}
+
+function chartProjects(data) {
+  kill('p'); const ctx=document.getElementById('c-projects').getContext('2d');
+  const m={};
+  data.forEach(x=>{(m[x.project]=m[x.project]||[]).push(x.psf);});
+  const sorted=Object.entries(m).map(([n,a])=>({n,v:Math.round(avg(a))})).sort((a,b)=>b.v-a.v).slice(0,15);
+  CH.p=new Chart(ctx,{type:'bar',data:{labels:sorted.map(x=>x.n),datasets:[{data:sorted.map(x=>x.v),backgroundColor:sorted.map(x=>dColor(x.v)),borderRadius:4,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` $${c.raw.toLocaleString()} PSF`}}},
+      scales:{x:{grid:{color:GRID},ticks:{font:TF,callback:v=>'$'+v.toLocaleString()}},y:{grid:{display:false},ticks:{font:TF}}}}});
+}
+
+// ══════════════════════════════════════════════════════
+//  TABLE
+// ══════════════════════════════════════════════════════
+const COL = {project:'Project',district:'District',mrtDist:'MRT',bedroomType:'Bedrooms',sizeBand:'Size Band',size:'Size (sqft)',
+             psf:'PSF ($)',transactionValue:'Txn Value',tenureType:'Tenure Type',
+             tenure:'Tenure',year:'Year',month:'Month',marketSegment:'Segment',saleType:'Sale Type',floorRange:'Floor'};
+
+function sortData(data){
+  return [...data].sort((a,b)=>{
+    let va=a[sortCol],vb=b[sortCol];
+    if(typeof va==='string'){va=va.toLowerCase();vb=vb.toLowerCase();}
+    return va<vb?(sortDir==='asc'?-1:1):va>vb?(sortDir==='asc'?1:-1):0;
+  });
+}
+
+const escAttr = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+// One bedroom count per sale: floor plan, else listing, else the size estimate.
+// Where it came from is only a hover note, not a label.
+function brCell(t) {
+  return t.brNote ? `<span title="${escAttr(t.brNote)}">${t.bedroomType}</span>` : t.bedroomType;
+}
+
+function renderTable(data) {
+  const sorted=sortData(data);
+  const start=(curPage-1)*PAGE_SIZE;
+  const page=sorted.slice(start,start+PAGE_SIZE);
+  const tbody=document.getElementById('tbl-body');
+  tbody.innerHTML='';
+  document.getElementById('tbl-meta').textContent=`${data.length.toLocaleString()} transactions`;
+
+  if(!page.length){
+    tbody.innerHTML='<tr><td colspan="12" class="no-data">No transactions match the selected filters.</td></tr>';
+    document.getElementById('pag-info').textContent='';
+    document.getElementById('pag-btns').innerHTML='';
+    return;
+  }
+
+  const segBadge = s => s==='CCR'?'b-ccr':s==='RCR'?'b-rcr':'b-ocr';
+  const stBadge  = s => s==='New Sale'?'b-ns':s==='Sub-sale'?'b-ss':'b-re';
+
+  page.forEach(t => {
+    const tr=document.createElement('tr');
+    const tenBadge=t.tenureType==='Freehold'?(t.tenure==='999-year'?'b-999':'b-fh'):'b-lh';
+    tr.innerHTML=`
+      <td class="bld">${t.project}</td>
+      <td>${t.district}</td>
+      <td class="col-ura col-mrt" style="${IS_REAL&&MRT_COVERAGE&&MRT_COVERAGE.sales?'':'display:none'}">${mrtCell(t)}</td>
+      <td>${brCell(t)}</td>
+      <td>${t.sizeBand||''}</td>
+      <td>${t.size.toLocaleString()}</td>
+      <td class="bld">${fmtP(t.psf)}</td>
+      <td>${fmtM(t.transactionValue)}</td>
+      <td><span class="badge ${t.tenureType==='Freehold'?'b-fh':'b-lh'}">${t.tenureType}</span></td>
+      <td><span class="badge ${tenBadge}">${t.tenure}</span></td>
+      <td>${t.year}</td>
+      <td>${t.month||''}</td>
+      <td class="col-ura" style="${IS_REAL?'':'display:none'}">${t.marketSegment?`<span class="badge ${segBadge(t.marketSegment)}">${t.marketSegment}</span>`:''}</td>
+      <td class="col-ura" style="${IS_REAL?'':'display:none'}">${t.saleType?`<span class="badge ${stBadge(t.saleType)}">${t.saleType}</span>`:''}</td>
+      <td class="col-ura" style="${IS_REAL?'':'display:none'}">${t.floorRange||''}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  const total=data.length, pages=Math.ceil(total/PAGE_SIZE);
+  document.getElementById('pag-info').textContent=`Showing ${start+1}–${Math.min(start+PAGE_SIZE,total)} of ${total.toLocaleString()}`;
+  renderPag(pages);
+}
+
+function renderPag(total){
+  const el=document.getElementById('pag-btns'); el.innerHTML='';
+  const add=(label,pg,dis,act)=>{
+    const b=document.createElement('button');
+    b.className='pb'+(act?' active':''); b.textContent=label; b.disabled=dis;
+    b.onclick=()=>{curPage=pg;renderTable(filteredData);}; el.appendChild(b);
+  };
+  add('‹',curPage-1,curPage===1,false);
+  let lo=Math.max(1,curPage-2),hi=Math.min(total,lo+4); lo=Math.max(1,hi-4);
+  for(let i=lo;i<=hi;i++) add(i,i,false,i===curPage);
+  add('›',curPage+1,curPage===total,false);
+}
+
+document.querySelectorAll('#tbl-head th[data-col]').forEach(th=>{
+  th.addEventListener('click',()=>{
+    const c=th.dataset.col;
+    sortDir=(sortCol===c&&sortDir==='desc')?'asc':'desc'; sortCol=c;
+    document.querySelectorAll('#tbl-head th[data-col]').forEach(h=>{
+      h.textContent=COL[h.dataset.col]+(h.dataset.col===sortCol?(sortDir==='asc'?' ↑':' ↓'):'');
+      h.classList.toggle('sorted',h.dataset.col===sortCol);
+    });
+    curPage=1; renderTable(filteredData);
+  });
+});
+
+// ══════════════════════════════════════════════════════
+//  MAIN UPDATE
+// ══════════════════════════════════════════════════════
+function update() {
+  filteredData=getFiltered(); curPage=1;
+  updateKPIs(filteredData);
+  chartDistrict(filteredData); chartTrend(filteredData); chartBedroom(filteredData);
+  chartTenure(filteredData);   chartTxnVal(filteredData); chartFHLH(filteredData);
+  chartProjects(filteredData); renderTable(filteredData);
+  scorePage = 1; renderScores();
+}
+
+// ══════════════════════════════════════════════════════
+//  SHARED: browser storage, score lookups, sales by development
+// ══════════════════════════════════════════════════════
+// Everything a visitor chooses (finder criteria, watchlist, compare list,
+// calculator inputs) stays in this browser's localStorage. Nothing is sent anywhere.
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('sgcondo.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('sgcondo.' + k, JSON.stringify(v)); } catch (e) { /* storage off: works for this visit only */ } },
+};
+const rowKey = r => r.project + '|' + r.bedroomType;
+const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const keyParts = k => { const i = k.lastIndexOf('|'); return { project: k.slice(0, i), bedroomType: k.slice(i + 1) }; };
+const ymOf = x => x.year * 12 + (x.month || 1) - 1;
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ymLabel = t => `${MON[t % 12]} ${Math.floor(t / 12)}`;
+const brNum = b => b === 'Studio' ? 1 : (String(b).match(/^(\d+)-Bedroom/) || [])[1] ? +String(b).match(/^(\d+)/)[1] : null;
+const fmtPct = (v, d = 1) => v == null || !isFinite(v) ? '—' : (v * 100).toFixed(d) + '%';
+const fmtSigned = (v, d = 1) => v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(d) + '%';
+const sortedMedian = a => { const s = [...a].sort((x, y) => x - y); return s.length ? medianSorted(s) : null; };
+
+let SALES_BY_KEY = new Map();   // 'project|bedroomType' -> [{t, psf, price, size, floor, saleType}] oldest first
+let DATA_END = 0;               // latest month index in the data
+
+function tableByProject(obj) {
+  const m = new Map();
+  if (obj && obj.rows) obj.rows.forEach(r => m.set(r[0], r));
+  return m;
+}
+
+// Adds rent, yield, schools, amenities and the experimental layout score to the
+// score rows, and indexes every sale by development x bedroom type.
+function enrichScores(S, data) {
+  SALES_BY_KEY = new Map();
+  DATA_END = 0;
+  data.forEach(x => {
+    const t = ymOf(x); if (t > DATA_END) DATA_END = t;
+    const k = x.project + '|' + x.bedroomType;
+    let a = SALES_BY_KEY.get(k); if (!a) SALES_BY_KEY.set(k, a = []);
+    a.push({ t, psf: x.psf, price: x.transactionValue, size: x.size, floor: x.floorRange, saleType: x.saleType });
+  });
+  SALES_BY_KEY.forEach(a => a.sort((p, q) => p.t - q.t));
+  if (!S) return;
+  const rent = tableByProject(window.RENT_SUMMARY);
+  const am = window.AMENITY_DISTANCE, amMap = tableByProject(am);
+  const A = am ? Object.fromEntries(am.cols.map((c, i) => [c, i])) : {};
+  const fpMap = new Map();
+  const fp = window.FLOORPLAN_SCORE;
+  if (fp && fp.rows) fp.rows.forEach(r => fpMap.set(r[0] + '|' + r[1], r));
+  const num = v => v === '' || v == null ? null : +v;
+  S.rows.forEach(r => {
+    const n = brNum(r.bedroomType);
+    const rr = rent.get(r.project);
+    r.rent = null; r.rentBasis = '';
+    if (rr) {
+      const b = n && r.bedroomType !== 'Studio' && rr[4] && rr[4][Math.min(n, 5)];
+      if (b) { r.rent = b[0]; r.rentBasis = `median of ${b[1]} ${Math.min(n, 5)}${n >= 5 ? '+' : ''}-bedroom rental contracts in the last ${b[2]} months`; }
+      else if (rr[1] && r.size) { r.rent = Math.round(rr[1] * r.size / 50) * 50; r.rentBasis = `${Math.round(r.size)} sq ft at the development's median $${rr[1].toFixed(2)} psf a month (${rr[2]} contracts)`; }
+    }
+    r.grossYield = r.rent && r.price ? r.rent * 12 / r.price : null;
+    const a = amMap.get(r.project);
+    if (a) {
+      r.school = a[A.school] || null; r.schoolDist = num(a[A.school_m]); r.schools1k = num(a[A.schools_1km]); r.schools2k = num(a[A.schools_2km]);
+      r.mall = a[A.mall] || null; r.mallDist = num(a[A.mall_m]);
+      r.superm = a[A.supermarket] || null; r.supermDist = num(a[A.supermarket_m]);
+      r.hawker = a[A.hawker] || null; r.hawkerDist = num(a[A.hawker_m]);
+    }
+    r.schoolScore = r.schoolDist == null ? null : clampScore(100 * (2000 - Math.max(300, r.schoolDist)) / 1700);
+    const f = n && fpMap.get(r.project + '|' + n);
+    r.layout = f ? f[2] : null;
+    r.layoutNote = f ? `Experimental. ${f[3]} unit type${f[3] > 1 ? 's' : ''} reviewed${f[5] ? ': ' + f[5] : ''}.` : '';
+  });
+  const ys = S.rows.filter(r => r.grossYield != null).map(r => r.grossYield).sort((a, b) => a - b);
+  const rank = v => { let lo = 0, hi = ys.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ys[m] < v) lo = m + 1; else hi = m; } return lo; };
+  S.rows.forEach(r => { r.yieldScore = r.grossYield == null || ys.length < 2 ? null : clampScore(100 * rank(r.grossYield) / (ys.length - 1)); });
+  S.index = new Map(S.rows.map(r => [rowKey(r), r]));
+}
+
+const tenureLabel = r => r.tenureClass === 'EC' ? 'EC' : r.tenureClass === 'FH' ? (tenureGroup(r.tenure) === '999-year' ? '999-year' : 'Freehold') : 'Leasehold';
+
+// ══════════════════════════════════════════════════════
+//  WATCHLIST AND COMPARE LISTS
+// ══════════════════════════════════════════════════════
+let WATCH = store.get('watchlist', []);     // [{key, added:'YYYY-MM-DD', psf, end}]
+let COMPARE = store.get('compare', []);     // [key, ...] up to 4
+const COMPARE_MAX = 4;
+const isWatched = k => WATCH.some(w => w.key === k);
+const inCompare = k => COMPARE.includes(k);
+
+function actButtons(key) {
+  const w = isWatched(key), c = inCompare(key), k = escAttr(key);
+  return `<button type="button" class="ic-btn${w ? ' on' : ''}" data-act="watch" data-key="${k}" title="${w ? 'Remove from' : 'Add to'} watchlist" aria-pressed="${w}">${w ? '★' : '☆'}</button>` +
+         `<button type="button" class="ic-btn${c ? ' on' : ''}" data-act="compare" data-key="${k}" title="${c ? 'Remove from' : 'Add to'} compare" aria-pressed="${c}">⇄</button>`;
+}
+function toggleWatch(key) {
+  if (isWatched(key)) WATCH = WATCH.filter(w => w.key !== key);
+  else {
+    const r = SCORES && SCORES.index && SCORES.index.get(key);
+    WATCH.push({ key, added: localDate(), psf: r ? Math.round(r.psf) : null, end: DATA_END });
+  }
+  store.set('watchlist', WATCH);
+}
+function toggleCompare(key) {
+  if (inCompare(key)) COMPARE = COMPARE.filter(k => k !== key);
+  else {
+    if (COMPARE.length >= COMPARE_MAX) { alert(`Compare holds ${COMPARE_MAX} developments. Remove one first.`); return; }
+    COMPARE.push(key);
+  }
+  store.set('compare', COMPARE);
+}
+function refreshCounts() {
+  document.getElementById('tab-n-compare').textContent = COMPARE.length || '';
+  document.getElementById('tab-n-watch').textContent = WATCH.length || '';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const key = b.dataset.key;
+  if (b.dataset.act === 'watch') toggleWatch(key);
+  else if (b.dataset.act === 'compare') toggleCompare(key);
+  else if (b.dataset.act === 'uncompare') { COMPARE = COMPARE.filter(k => k !== key); store.set('compare', COMPARE); }
+  else return;
+  refreshCounts();
+  renderTab(currentTab);
+});
+
+function needReal(panel) {
+  let n = panel.querySelector('.real-only-note.tool-wait');
+  if (!IS_REAL || !SCORES) {
+    if (!n) { n = document.createElement('div'); n.className = 'real-only-note tool-wait'; n.textContent = 'This needs the real URA data, which is still loading or not available.'; panel.prepend(n); }
+    return true;
+  }
+  if (n) n.remove();
+  return false;
+}
+
+// ══════════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════════
+const TABS = ['market', 'scores', 'finder', 'compare', 'watch', 'calc', 'backtest'];
+let currentTab = 'market';
+function renderTab(id) {
+  if (id === 'scores') renderScores();
+  else if (id === 'finder') renderFinder();
+  else if (id === 'compare') renderCompare();
+  else if (id === 'watch') renderWatch();
+  else if (id === 'calc') { fillCalcFrom(); runCalcs(); }
+  else if (id === 'backtest') initBacktest();
+}
+function showTab(id, fromHash) {
+  if (!TABS.includes(id)) id = 'market';
+  currentTab = id;
+  document.querySelectorAll('.tab').forEach(t => {
+    const on = t.dataset.tab === id;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+  });
+  TABS.forEach(t => { document.getElementById('tab-' + t).hidden = t !== id; });
+  document.getElementById('filters-card').hidden = !(id === 'market' || id === 'scores');
+  if (!fromHash && location.hash.slice(1) !== id) history.replaceState(null, '', id === 'market' ? location.pathname + location.search : '#' + id);
+  renderTab(id);
+}
+function initTabs() {
+  const tabs = [...document.querySelectorAll('.tab')];
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => showTab(t.dataset.tab));
+    t.addEventListener('keydown', e => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const n = tabs[(i + d + tabs.length) % tabs.length];
+      n.focus(); showTab(n.dataset.tab);
+    });
+  });
+  window.addEventListener('hashchange', () => showTab(location.hash.slice(1), true));
+  refreshCounts();
+  showTab(location.hash.slice(1) || 'market', true);
+}
+
+// ══════════════════════════════════════════════════════
+//  FINDER
+// ══════════════════════════════════════════════════════
+const FD_WEIGHTS = [
+  ['value', 'Value'], ['liquidity', 'Liquidity'], ['age', 'Age'], ['mrt', 'MRT'],
+  ['schoolScore', 'Primary school'], ['yieldScore', 'Rental yield'], ['layout', 'Layout (experimental)'],
+];
+const FD_DEFAULT_W = { value: 1, liquidity: 1, age: 1, mrt: 1, schoolScore: 0, yieldScore: 0, layout: 0 };
+let FD = store.get('finder', {});
+let fdPage = 1, fdBuilt = false;
+const FD_PAGE = 20;
+const FD_TENURES = [['Freehold', 'Freehold'], ['999-year', '999-year'], ['Leasehold', 'Leasehold'], ['EC', 'Executive condo']];
+
+function fdChecks(el, name, items) {
+  el.innerHTML = items.map(([v, l]) => `<label class="fd-check"><input type="checkbox" name="${name}" value="${escAttr(v)}">${escAttr(l)}</label>`).join('');
+}
+function buildFinder() {
+  if (fdBuilt || !SCORES) return;
+  fdBuilt = true;
+  const rows = SCORES.rows;
+  const brs = [...new Set(rows.map(r => r.bedroomType))].sort((a, b) => (brNum(a) ?? 9) - (brNum(b) ?? 9) || (a === 'Studio' ? -1 : 1));
+  fdChecks(document.getElementById('fd-br'), 'br', brs.map(b => [b, b.replace('-Bedroom', ' bed')]));
+  fdChecks(document.getElementById('fd-seg'), 'seg', [['CCR', 'CCR'], ['RCR', 'RCR'], ['OCR', 'OCR']]);
+  fdChecks(document.getElementById('fd-dist'), 'dist', [...new Set(rows.map(r => r.district))].sort().map(d => [d, d]));
+  fdChecks(document.getElementById('fd-ten'), 'ten', FD_TENURES);
+  document.getElementById('fd-weights').innerHTML = FD_WEIGHTS.map(([k, l]) =>
+    `<label class="fd-w">${l} <input type="range" min="0" max="5" step="1" data-w="${k}" aria-label="Weight for ${l}"><output></output></label>`).join('');
+  fdLoad();
+  const form = document.getElementById('fd-form');
+  form.addEventListener('input', () => { fdSave(); fdPage = 1; renderFinder(); });
+  form.addEventListener('change', () => { fdSave(); fdPage = 1; renderFinder(); });
+  document.getElementById('fd-reset').addEventListener('click', () => { FD = {}; store.set('finder', FD); fdLoad(); fdPage = 1; renderFinder(); });
+}
+function fdLoad() {
+  const f = FD, set = (id, v) => { document.getElementById(id).value = v ?? ''; };
+  set('fd-pmin', f.pmin); set('fd-pmax', f.pmax); set('fd-lease', f.lease); set('fd-age', f.age);
+  set('fd-mrt', f.mrt); set('fd-school', f.school); set('fd-sales', f.sales); set('fd-yield', f.yield);
+  document.getElementById('fd-uc').checked = !!f.noUc;
+  for (const name of ['br', 'seg', 'dist', 'ten']) {
+    const on = new Set(f[name] || []);
+    document.querySelectorAll(`#fd-form input[name="${name}"]`).forEach(i => { i.checked = on.has(i.value); });
+  }
+  const w = { ...FD_DEFAULT_W, ...(f.w || {}) };
+  document.querySelectorAll('#fd-weights input').forEach(i => { i.value = w[i.dataset.w]; i.nextElementSibling.textContent = i.value; });
+}
+function fdSave() {
+  const v = id => { const x = document.getElementById(id).value; return x === '' ? undefined : +x; };
+  const checked = name => [...document.querySelectorAll(`#fd-form input[name="${name}"]:checked`)].map(i => i.value);
+  const w = {};
+  document.querySelectorAll('#fd-weights input').forEach(i => { w[i.dataset.w] = +i.value; i.nextElementSibling.textContent = i.value; });
+  FD = { pmin: v('fd-pmin'), pmax: v('fd-pmax'), lease: v('fd-lease'), age: v('fd-age'), mrt: v('fd-mrt'), school: v('fd-school'),
+         sales: v('fd-sales'), yield: v('fd-yield'), noUc: document.getElementById('fd-uc').checked,
+         br: checked('br'), seg: checked('seg'), dist: checked('dist'), ten: checked('ten'), w };
+  store.set('finder', FD);
+}
+function fdMatches() {
+  const f = FD, set = a => a && a.length ? new Set(a) : null;
+  const br = set(f.br), seg = set(f.seg), dist = set(f.dist), ten = set(f.ten);
+  const w = { ...FD_DEFAULT_W, ...(f.w || {}) };
+  const totalW = Object.values(w).reduce((a, b) => a + b, 0);
+  const out = [];
+  for (const r of SCORES.rows) {
+    if (f.pmin != null && !(r.price >= f.pmin)) continue;
+    if (f.pmax != null && !(r.price <= f.pmax)) continue;
+    if (br && !br.has(r.bedroomType)) continue;
+    if (seg && !seg.has(r.segment)) continue;
+    if (dist && !dist.has(r.district)) continue;
+    if (ten && !ten.has(tenureLabel(r))) continue;
+    if (f.lease != null && r.tenureClass !== 'FH' && !(r.leaseLeft != null && r.leaseLeft >= f.lease)) continue;
+    if (f.age != null && !(r.ageYears != null && r.ageYears <= f.age)) continue;
+    if (f.noUc && r.ageYears != null && r.ageYears < 0) continue;
+    if (f.mrt != null && !(r.mrtDist != null && r.mrtDist <= f.mrt)) continue;
+    if (f.school != null && !(r.schoolDist != null && r.schoolDist <= f.school)) continue;
+    if (f.sales != null && !(r.sales >= f.sales)) continue;
+    if (f.yield != null && !(r.grossYield != null && r.grossYield * 100 >= f.yield)) continue;
+    let s = 0, sw = 0;
+    for (const [k] of FD_WEIGHTS) if (w[k] && r[k] != null) { s += w[k] * r[k]; sw += w[k]; }
+    // Like Overall (3 of 4 scores), a match needs most of the weight to be covered.
+    const match = totalW && sw >= totalW * 0.6 - 1e-9 ? Math.round(s / sw) : null;
+    out.push({ r, match, cover: totalW ? sw / totalW : 0 });
+  }
+  out.sort((a, b) => (b.match ?? -1) - (a.match ?? -1) || (b.r.value ?? -1) - (a.r.value ?? -1));
+  return { out, totalW };
+}
+function renderFinder() {
+  const panel = document.getElementById('tab-finder');
+  if (needReal(panel)) return;
+  buildFinder();
+  const { out, totalW } = fdMatches();
+  const pages = Math.max(1, Math.ceil(out.length / FD_PAGE));
+  fdPage = Math.min(fdPage, pages);
+  const page = out.slice((fdPage - 1) * FD_PAGE, fdPage * FD_PAGE);
+  document.getElementById('fd-meta').textContent = `${out.length.toLocaleString()} of ${SCORES.rows.length.toLocaleString()} development × bedroom rows match · typical price = median of sales in ${SCORES.from} – ${SCORES.to}, brought to ${SCORES.to} prices`;
+  const body = document.getElementById('fd-body');
+  if (!page.length) { body.innerHTML = '<tr><td colspan="12" class="no-data">Nothing matches. Try loosening a criterion.</td></tr>'; }
+  else body.innerHTML = page.map(({ r, match, cover }) => `<tr>
+      <td class="bld">${escAttr(r.project)}<div class="sc-sub">${r.district} · ${r.segment || ''} · ${tenureLabel(r)}</div></td>
+      <td>${r.bedroomType}</td>
+      <td class="num" title="${r.sales} sales; typical size ${Math.round(r.size).toLocaleString()} sq ft">${fmtM(r.price)}</td>
+      <td class="num">${fmtP(r.psf)}</td>
+      <td class="num" title="${escAttr(r.rent ? `Rent about ${fmtP(r.rent)} a month: ${r.rentBasis}.` : 'No rental contracts found.')}">${fmtPct(r.grossYield)}</td>
+      <td>${scoreChip(r.value, '', r.diff == null ? '' : `${fmtSigned(r.diff, 0)} against similar sales`)}</td>
+      <td>${scoreChip(r.liquidity, '', '')}</td>
+      <td>${scoreChip(r.age, r.ageYears == null ? '' : r.ageYears < 0 ? `TOP ${r.completion}` : `${r.completionSrc === 'facts' ? '' : '~'}${r.ageYears}y`, '')}</td>
+      <td>${scoreChip(r.mrt, r.mrtDist == null ? '' : fmtDist(r.mrtDist), r.mrtStation ? r.mrtStation + ' MRT' : '')}</td>
+      <td>${scoreChip(r.schoolScore, r.schoolDist == null ? '' : fmtDist(r.schoolDist), r.school ? `${r.school}; ${r.schools1k} primary school${r.schools1k === 1 ? '' : 's'} within 1 km` : '')}</td>
+      <td>${scoreChip(match, '', match == null ? 'Too few of the weighted scores are available.' : `Weighted average of ${Math.round(cover * 100)}% of the weighted scores.`, 'sc-overall')}</td>
+      <td class="acts">${actButtons(rowKey(r))}</td></tr>`).join('');
+  document.getElementById('fd-pag-info').textContent = out.length ? `${((fdPage - 1) * FD_PAGE + 1).toLocaleString()}–${Math.min(fdPage * FD_PAGE, out.length).toLocaleString()} of ${out.length.toLocaleString()}` : '';
+  pager(document.getElementById('fd-pag-btns'), fdPage, pages, p => { fdPage = p; renderFinder(); });
+  if (!totalW) document.getElementById('fd-meta').textContent += ' · every weight is 0, so there is no ranking';
+}
+function pager(el, cur, pages, go) {
+  el.innerHTML = '';
+  const mk = (label, p, disabled, active, aria) => {
+    const b = document.createElement('button');
+    b.className = 'pb' + (active ? ' active' : ''); b.textContent = label; b.disabled = disabled;
+    if (aria) b.setAttribute('aria-label', aria);
+    b.addEventListener('click', () => go(p));
+    el.appendChild(b);
+  };
+  mk('‹', cur - 1, cur <= 1, false, 'Previous page');
+  let lo = Math.max(1, cur - 2); const hi = Math.min(pages, lo + 4); lo = Math.max(1, hi - 4);
+  for (let p = lo; p <= hi; p++) mk(String(p), p, false, p === cur);
+  mk('›', cur + 1, cur >= pages, false, 'Next page');
+}
+
+// ══════════════════════════════════════════════════════
+//  COMPARE
+// ══════════════════════════════════════════════════════
+let cmpBuilt = false;
+function buildCompare() {
+  if (cmpBuilt) return;
+  cmpBuilt = true;
+  const input = document.getElementById('cmp-search'), list = document.getElementById('cmp-list');
+  const show = () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q || !SCORES) { list.hidden = true; return; }
+    const hits = SCORES.rows.filter(r => r.project.toLowerCase().includes(q)).sort((a, b) => b.sales - a.sales).slice(0, 30);
+    list.innerHTML = hits.length ? hits.map(r => `<li class="combo-opt" data-key="${escAttr(rowKey(r))}"><span>${escAttr(r.project)} · ${r.bedroomType}</span><span class="combo-meta">${r.sales} sales</span></li>`).join('')
+                                 : '<li class="combo-empty">No development with 3+ sales in 24 months matches.</li>';
+    list.hidden = false;
+  };
+  input.addEventListener('input', show);
+  input.addEventListener('focus', show);
+  list.addEventListener('mousedown', e => {
+    const li = e.target.closest('[data-key]'); if (!li) return;
+    e.preventDefault();
+    if (!inCompare(li.dataset.key)) toggleCompare(li.dataset.key);
+    input.value = ''; list.hidden = true; refreshCounts(); renderCompare();
+  });
+  input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 150));
+  document.getElementById('cmp-clear').addEventListener('click', () => { COMPARE = []; store.set('compare', COMPARE); refreshCounts(); renderCompare(); });
+}
+function renderCompare() {
+  const panel = document.getElementById('tab-compare');
+  if (needReal(panel)) return;
+  buildCompare();
+  const table = document.getElementById('cmp-table');
+  const items = COMPARE.map(k => ({ k, r: SCORES.index.get(k), ...keyParts(k) }));
+  if (!items.length) {
+    table.innerHTML = '<tbody><tr><td class="cmp-empty">Nothing to compare yet.</td></tr></tbody>';
+    document.getElementById('cmp-chart-wrap').hidden = true; kill('cmp'); return;
+  }
+  const dash = '<span class="sc-na">—</span>';
+  const best = (vals, higher) => { const ok = vals.filter(v => v != null); if (ok.length < 2) return -1; const b = higher ? Math.max(...ok) : Math.min(...ok); return vals.indexOf(b); };
+  const ROWS = [
+    ['Location', r => `${r.district} · ${r.segment || ''}`],
+    ['Tenure', r => `${tenureLabel(r)}${r.leaseLeft != null ? ` · about ${r.leaseLeft} years left` : ''}`],
+    ['Completed', r => r.ageYears == null ? dash : r.ageYears < 0 ? `Expected ${r.completion}` : `${r.completionSrc === 'facts' ? '' : 'about '}${r.completion} (${r.ageYears} yrs)`],
+    ['Units', r => r.units ? r.units.toLocaleString() : dash],
+    ['Typical price today', r => fmtM(r.price), r => r.price, false],
+    ['Typical size', r => `${Math.round(r.size).toLocaleString()} sq ft`],
+    ['Median PSF', r => fmtP(r.psf), r => r.psf, false],
+    ['Value vs similar', r => scoreChip(r.value, r.diff == null ? '' : fmtSigned(r.diff, 0), r.comp ? `Against ${r.comp.label}.` : ''), r => r.value, true],
+    ['Sales, 24 months', r => `${r.sales} (${r.resalesPerYear.toFixed(1)} resales a year)`],
+    ['Liquidity', r => scoreChip(r.liquidity, r.turnover == null ? '' : (r.turnover * 100).toFixed(1) + '%/yr', ''), r => r.liquidity, true],
+    ['Age score', r => scoreChip(r.age, '', ''), r => r.age, true],
+    ['MRT', r => r.mrtDist == null ? dash : `${r.mrtStation} · ${fmtDist(r.mrtDist)}`, r => r.mrtDist, false],
+    ['Nearest primary school', r => r.schoolDist == null ? dash : `${escAttr(r.school)} · ${fmtDist(r.schoolDist)}<div class="sc-sub">${r.schools1k} within 1 km · ${r.schools2k} within 2 km</div>`, r => r.schoolDist, false],
+    ['Shopping mall', r => r.mallDist == null ? dash : `${escAttr(r.mall)} · ${fmtDist(r.mallDist)}`, r => r.mallDist, false],
+    ['Supermarket', r => r.supermDist == null ? dash : `${escAttr(r.superm)} · ${fmtDist(r.supermDist)}`, r => r.supermDist, false],
+    ['Hawker centre', r => r.hawkerDist == null ? dash : `${escAttr(r.hawker)} · ${fmtDist(r.hawkerDist)}`, r => r.hawkerDist, false],
+    ['Rent, a month', r => r.rent ? `<span title="${escAttr(r.rentBasis)}">${fmtP(r.rent)}</span>` : dash],
+    ['Gross rental yield', r => fmtPct(r.grossYield), r => r.grossYield, true],
+    ['Layout (experimental)', r => r.layout == null ? dash : scoreChip(r.layout, '', r.layoutNote), r => r.layout, true],
+    ['Overall', r => scoreChip(r.overall, '', 'Average of value, liquidity, age and MRT.', 'sc-overall'), r => r.overall, true],
+  ];
+  let html = '<thead><tr><th scope="col">Development</th>' + items.map(it =>
+    `<th scope="col"><button type="button" class="cmp-x" data-act="uncompare" data-key="${escAttr(it.k)}" aria-label="Remove ${escAttr(it.project)} from compare">×</button>${escAttr(it.project)}<div class="sc-sub">${it.bedroomType}</div></th>`).join('') + '</tr></thead><tbody>';
+  for (const [label, cell, num, higher] of ROWS) {
+    const vals = items.map(it => it.r && num ? num(it.r) : null);
+    const b = num ? best(vals, higher) : -1;
+    html += `<tr><th scope="row">${label}</th>` + items.map((it, i) => `<td${i === b ? ' class="cmp-best"' : ''}>${it.r ? cell(it.r) : (label === 'Location' ? 'Fewer than 3 sales in 24 months, so no scores.' : dash)}</td>`).join('') + '</tr>';
+  }
+  table.innerHTML = html + '</tbody>';
+  // Quarterly median PSF chart.
+  const wrap = document.getElementById('cmp-chart-wrap');
+  const series = items.map(it => {
+    const by = new Map();
+    (SALES_BY_KEY.get(it.k) || []).forEach(s => { const q = Math.floor(s.t / 3); if (!by.has(q)) by.set(q, []); by.get(q).push(s.psf); });
+    return { label: `${it.project} · ${it.bedroomType.replace('-Bedroom', ' bed')}`, by };
+  });
+  const qs = [...new Set(series.flatMap(s => [...s.by.keys()]))].sort((a, b) => a - b);
+  if (!qs.length) { wrap.hidden = true; kill('cmp'); return; }
+  wrap.hidden = false;
+  const colors = ['#2c4a8c', '#C0392B', '#16a34a', '#d97706'];
+  kill('cmp');
+  CH.cmp = new Chart(document.getElementById('c-compare').getContext('2d'), {
+    type: 'line',
+    data: { labels: qs.map(q => `Q${q % 4 + 1} ${Math.floor(q / 4)}`), datasets: series.map((s, i) => ({
+      label: s.label, borderColor: colors[i], backgroundColor: colors[i] + '22', tension: .3, spanGaps: true, pointRadius: 3, borderWidth: 2,
+      data: qs.map(q => { const a = s.by.get(q); return a && a.length >= 3 ? Math.round(sortedMedian(a)) : null; }) })) },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, usePointStyle: true } },
+                 tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.raw ? '$' + c.raw.toLocaleString() + ' psf' : 'n/a'}` } } },
+      scales: { x: { grid: { display: false }, ticks: { font: TF } }, y: { grid: { color: GRID }, ticks: { font: TF, callback: v => '$' + v.toLocaleString() } } } } });
+}
+
+// ══════════════════════════════════════════════════════
+//  WATCHLIST
+// ══════════════════════════════════════════════════════
+function renderWatch() {
+  const panel = document.getElementById('tab-watch');
+  if (needReal(panel)) return;
+  const body = document.getElementById('wl-body');
+  if (!WATCH.length) { body.innerHTML = '<tr><td colspan="10" class="no-data">Your watchlist is empty.</td></tr>'; return; }
+  body.innerHTML = WATCH.map(w => {
+    const { project, bedroomType } = keyParts(w.key);
+    const r = SCORES.index.get(w.key);
+    const sales = SALES_BY_KEY.get(w.key) || [];
+    const since = sales.filter(s => s.t > (w.end ?? DATA_END));
+    const sincePsf = since.length ? sortedMedian(since.map(s => s.psf)) : null;
+    const change = sincePsf && w.psf ? sincePsf / w.psf - 1 : null;
+    const last = sales[sales.length - 1];
+    const yoyA = sales.filter(s => s.t > DATA_END - 12).map(s => s.psf), yoyB = sales.filter(s => s.t <= DATA_END - 12 && s.t > DATA_END - 24).map(s => s.psf);
+    const yoy = yoyA.length >= 3 && yoyB.length >= 3 ? sortedMedian(yoyA) / sortedMedian(yoyB) - 1 : null;
+    return `<tr>
+      <td class="bld">${escAttr(project)}${r ? `<div class="sc-sub">${r.district} · ${tenureLabel(r)}</div>` : ''}</td>
+      <td>${bedroomType}</td>
+      <td>${w.added}<div class="sc-sub">data to ${ymLabel(w.end ?? DATA_END)}</div></td>
+      <td class="num">${w.psf ? fmtP(w.psf) : '—'}</td>
+      <td class="num">${since.length}</td>
+      <td class="num">${sincePsf ? fmtP(sincePsf) : '—'}</td>
+      <td class="num ${change > 0 ? 'pos' : change < 0 ? 'neg' : ''}" title="Latest 12 months against the 12 before: ${fmtSigned(yoy)}">${change == null ? `<span class="sc-sub">${yoy == null ? 'no sales yet' : 'year on year ' + fmtSigned(yoy)}</span>` : fmtSigned(change)}</td>
+      <td>${last ? `${ymLabel(last.t)} · ${fmtP(last.psf)}<div class="sc-sub">${last.saleType || ''}${last.floor ? ' · floor ' + last.floor : ''}</div>` : '—'}</td>
+      <td>${r ? scoreChip(r.overall, '', '', 'sc-overall') : '<span class="sc-na">—</span>'}</td>
+      <td class="acts">${actButtons(w.key)}</td></tr>`;
+  }).join('');
+}
+document.getElementById('wl-export').addEventListener('click', async () => {
+  const text = WATCH.map(w => `${keyParts(w.key).project}\t${keyParts(w.key).bedroomType}\tadded ${w.added}\t${w.psf ? '$' + w.psf + ' psf' : ''}`).join('\n');
+  try { await navigator.clipboard.writeText(text || '(empty)'); alert('Watchlist copied.'); }
+  catch (e) { prompt('Copy your watchlist:', text); }
+});
+
+// ══════════════════════════════════════════════════════
+//  CALCULATORS
+// ══════════════════════════════════════════════════════
+// IRAS buyer's stamp duty from 15 Feb 2023, marginal bands.
+function calcBSD(p) {
+  const bands = [[180000, .01], [180000, .02], [640000, .03], [500000, .04], [1500000, .05], [Infinity, .06]];
+  let left = Math.max(0, p), t = 0;
+  for (const [w, r] of bands) { const x = Math.min(left, w); t += x * r; left -= x; if (left <= 0) break; }
+  return Math.floor(t);
+}
+// IRAS additional buyer's stamp duty from 27 Apr 2023, by profile and how many already owned.
+const ABSD = { SC: [0, .2, .3], PR: [.05, .3, .35], FR: [.6, .6, .6], EN: [.65, .65, .65] };
+// Seller's stamp duty by years held (calendar years, the anniversary counts in the earlier year).
+function ssdRate(bought, sold) {
+  if (!bought) return 0;
+  // Whole local dates, so a sale on an anniversary counts in the earlier year.
+  const day = v => { const d = v instanceof Date ? v : new Date(String(v) + 'T00:00'); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const b = day(bought), s = day(sold);
+  if (isNaN(b) || isNaN(s) || s <= b) return 0;
+  const anniv = n => { const d = new Date(b); d.setFullYear(d.getFullYear() + n); return d; };
+  let yr = 1; while (yr <= 4 && s > anniv(yr)) yr++;   // yr = holding year the sale falls in
+  const newRules = b >= new Date(2025, 6, 4);
+  const table = newRules ? [.16, .12, .08, .04] : b >= new Date(2017, 2, 11) ? [.12, .08, .04, 0] : [0, 0, 0, 0];
+  return yr <= 4 ? table[yr - 1] : 0;
+}
+// IRAS property tax on annual value, residential not occupied by the owner (from 1 Jan 2024).
+function ptaxNonOwner(av) {
+  const bands = [[30000, .12], [15000, .20], [15000, .28], [Infinity, .36]];
+  let left = Math.max(0, av), t = 0;
+  for (const [w, r] of bands) { const x = Math.min(left, w); t += x * r; left -= x; if (left <= 0) break; }
+  return Math.round(t);
+}
+const pmt = (P, rYear, years) => { const r = rYear / 12, n = years * 12; return P <= 0 ? 0 : r ? P * r / (1 - Math.pow(1 + r, -n)) : P / n; };
+const balanceAfter = (P, rYear, years, months) => { const r = rYear / 12, m = pmt(P, rYear, years); if (P <= 0) return 0; if (!r) return Math.max(0, P - m * months); return Math.max(0, P * Math.pow(1 + r, months) - m * (Math.pow(1 + r, months) - 1) / r); };
+function irr(flows) {
+  const npv = r => flows.reduce((s, f, i) => s + f / Math.pow(1 + r, i), 0);
+  let lo = -0.99, hi = 1;
+  if (npv(lo) * npv(hi) > 0) return null;
+  for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (npv(lo) * npv(m) <= 0) hi = m; else lo = m; }
+  return (lo + hi) / 2;
+}
+const cv = id => { const v = document.getElementById(id).value; return v === '' ? 0 : +v; };
+const money = v => (v < 0 ? '−' : '') + '$' + Math.round(Math.abs(v)).toLocaleString();
+const lines = rows => `<table class="calc-lines">${rows.map(([l, v, tot]) => `<tr${tot ? ' class="tot"' : ''}><td>${l}</td><td>${v}</td></tr>`).join('')}</table>`;
+const bigs = items => `<div class="calc-big">${items.map(([l, v, cls]) => `<div><span>${l}</span><strong class="${cls || ''}">${v}</strong></div>`).join('')}</div>`;
+
+function investModel(o) {
+  const loan = o.price * o.ltv;
+  const bsd = calcBSD(o.price), absd = Math.floor(o.price * ABSD[o.profile][Math.min(o.owned, 2)]);
+  const upfront = o.price - loan + bsd + absd + o.legal;
+  const m = pmt(loan, o.rate, o.tenure), months = o.years * 12;
+  const bal = balanceAfter(loan, o.rate, o.tenure, Math.min(months, o.tenure * 12));
+  const paid = m * Math.min(months, o.tenure * 12), interest = paid - (loan - bal);
+  const netRentYear = o.rent * (12 - o.vacancy) - o.maint * 12 - o.ptax - o.other;
+  const sale = o.price * Math.pow(1 + o.growth, o.years);
+  const sold = new Date(); sold.setFullYear(sold.getFullYear() + o.years);
+  const ssd = Math.floor(sale * ssdRate(new Date(), sold));
+  const sellCost = sale * o.sellcost;
+  const proceeds = sale - ssd - sellCost - bal;
+  const flows = [-upfront];
+  for (let y = 1; y <= o.years; y++) {
+    const mm = Math.max(0, Math.min(12, o.tenure * 12 - (y - 1) * 12));
+    flows.push(netRentYear - m * mm + (y === o.years ? proceeds : 0));
+  }
+  const profit = flows.reduce((a, b) => a + b, 0);
+  return { loan, bsd, absd, upfront, m, bal, interest, netRentYear, sale, ssd, sellCost, proceeds, profit, irr: irr(flows) };
+}
+function runInvest() {
+  const o = { price: cv('ci-price'), profile: document.getElementById('ci-profile').value, owned: +document.getElementById('ci-owned').value,
+              legal: cv('ci-legal'), ltv: cv('ci-ltv') / 100, rate: cv('ci-rate') / 100, tenure: Math.max(1, cv('ci-tenure')),
+              years: Math.max(1, Math.round(cv('ci-years'))), growth: cv('ci-growth') / 100, rent: cv('ci-rent'), vacancy: cv('ci-vacancy'),
+              maint: cv('ci-maint'), ptax: cv('ci-ptax'), other: cv('ci-other'), sellcost: cv('ci-sellcost') / 100 };
+  const out = document.getElementById('ci-out');
+  if (!o.price) { out.innerHTML = '<p class="tool-note">Enter a price to start.</p>'; return; }
+  const x = investModel(o);
+  // Price growth a year at which the total comes to zero.
+  let lo = -0.3, hi = 0.3, be = null;
+  const f = g => investModel({ ...o, growth: g }).profit;
+  if (f(lo) < 0 && f(hi) > 0) { for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (f(mid) < 0) lo = mid; else hi = mid; } be = (lo + hi) / 2; }
+  const warn = [];
+  const cap = o.owned === 0 ? (o.tenure > 30 ? .55 : .75) : o.owned === 1 ? (o.tenure > 30 ? .25 : .45) : (o.tenure > 30 ? .15 : .35);
+  if (o.ltv > cap + 1e-9) warn.push(`MAS caps the loan at ${cap * 100}% of the price for ${o.owned === 0 ? 'a buyer with no other housing loan' : o.owned === 1 ? 'a buyer with one other housing loan' : 'a buyer with two or more housing loans'}${o.tenure > 30 ? ' and a tenure over 30 years' : ''}. (This assumes each property owned has a loan.)`);
+  if (o.tenure > 35) warn.push('Private property loans run for at most 35 years.');
+  if (o.profile === 'EN') warn.push('Companies and trusts are rarely lent 75%; check with the bank.');
+  out.innerHTML = bigs([
+    ['Cash needed upfront', money(x.upfront)],
+    ['Monthly instalment', money(x.m)],
+    [`Total after ${o.years} yr${o.years > 1 ? 's' : ''}`, money(x.profit), x.profit >= 0 ? 'pos' : 'neg'],
+    ['Return a year on your cash', x.irr == null ? '—' : fmtPct(x.irr), x.irr >= 0 ? 'pos' : 'neg'],
+  ]) + warn.map(w => `<div class="calc-warn">${w}</div>`).join('') + lines([
+    ['Down payment', money(o.price - x.loan)],
+    [`Buyer's stamp duty`, money(x.bsd)],
+    [`Additional buyer's stamp duty (${(ABSD[o.profile][Math.min(o.owned, 2)] * 100).toFixed(0)}%)`, money(x.absd)],
+    ['Legal and other buying costs', money(o.legal)],
+    ['Cash needed upfront', money(x.upfront), true],
+    ['Loan', money(x.loan)],
+    [`Interest paid over ${o.years} years`, money(x.interest)],
+    [`Rent less costs, a year${o.rent ? '' : ' (own stay: costs only)'}`, money(x.netRentYear)],
+    [`Sale price after ${o.years} years at ${(o.growth * 100).toFixed(1)}% a year`, money(x.sale)],
+    [`Seller's stamp duty${x.ssd ? '' : ' (none after 4 years)'}`, money(-x.ssd)],
+    ['Selling costs', money(-x.sellCost)],
+    ['Loan repaid at sale', money(-x.bal)],
+    ['Cash back from the sale', money(x.proceeds), true],
+    ['Total: all cash in and out', money(x.profit), true],
+    ['Price growth a year needed to break even', be == null ? '—' : fmtPct(be)],
+  ]) + '<p class="tool-note">Cash flows are yearly; the return a year is their internal rate of return. CPF use, accrued interest on CPF, refinancing, renovation and income tax on rent are not included.</p>';
+}
+function runYield() {
+  const price = cv('cy-price'), rent = cv('cy-rent'), vac = cv('cy-vacancy');
+  const out = document.getElementById('cy-out');
+  if (!price || !rent) { out.innerHTML = '<p class="tool-note">Enter a price and a monthly rent.</p>'; return; }
+  const income = rent * (12 - vac);
+  const av = document.getElementById('cy-av').value === '' ? rent * 12 : cv('cy-av');
+  const ptax = ptaxNonOwner(av);
+  const agent = cv('cy-agent') * rent, maint = cv('cy-maint') * 12, repairs = cv('cy-repairs');
+  const costs = ptax + agent + maint + repairs;
+  const interest = cv('cy-loan') * cv('cy-rate') / 100;
+  const taxable = Math.max(0, income - costs - interest), tax = taxable * cv('cy-tax') / 100;
+  const net = income - costs, after = net - interest - tax;
+  const cash = price - cv('cy-loan');
+  out.innerHTML = bigs([
+    ['Gross yield', fmtPct(rent * 12 / price, 2)],
+    ['Net yield', fmtPct(net / price, 2), net >= 0 ? 'pos' : 'neg'],
+    ['After interest and tax', fmtPct(after / price, 2), after >= 0 ? 'pos' : 'neg'],
+    ['On your cash', cash > 0 ? fmtPct(after / cash, 2) : '—', after >= 0 ? 'pos' : 'neg'],
+  ]) + lines([
+    [`Rent for ${12 - vac} months`, money(income)],
+    [`Property tax on annual value ${money(av)} (not owner-occupied)`, money(-ptax)],
+    ['Maintenance fees', money(-maint)],
+    ['Agent fees', money(-agent)],
+    ['Repairs and insurance', money(-repairs)],
+    ['Net rent before interest', money(net), true],
+    ['Loan interest', money(-interest)],
+    ['Income tax on rent', money(-tax)],
+    ['Net rent after interest and tax', money(after), true],
+  ]) + '<p class="tool-note">"On your cash" divides by price less loan only; add stamp duties and fees for a fuller picture (the Buy &amp; hold calculator does). Interest is the first year\'s, roughly loan × rate. Income tax uses actual expenses; IRAS also allows a 15% deemed rental expense instead.</p>';
+}
+function sellModel(o, growth) {
+  const today = new Date();
+  const ssdNow = Math.floor(o.value * ssdRate(o.bought, today));
+  const netNow = o.value - ssdNow - o.value * o.sellcost - o.loan;
+  const m = pmt(o.loan, o.rate, o.tenure), months = o.years * 12;
+  const bal = balanceAfter(o.loan, o.rate, o.tenure, Math.min(months, o.tenure * 12));
+  const later = new Date(today); later.setFullYear(later.getFullYear() + o.years);
+  const valueN = o.value * Math.pow(1 + growth, o.years);
+  const ssdN = Math.floor(valueN * ssdRate(o.bought, later));
+  const fv = (annual) => { let t = 0; for (let y = 1; y <= o.years; y++) t += annual(y) * Math.pow(1 + o.alt, o.years - y); return t; };
+  const keepFlows = fv(y => o.rent * 12 - o.costs - m * Math.max(0, Math.min(12, o.tenure * 12 - (y - 1) * 12)));
+  const keep = valueN - ssdN - valueN * o.sellcost - bal + keepFlows;
+  const sell = netNow * Math.pow(1 + o.alt, o.years) - fv(() => o.altrent * 12);
+  return { ssdNow, netNow, m, bal, valueN, ssdN, keepFlows, keep, sell };
+}
+function runSell() {
+  const o = { value: cv('cs-value'), loan: cv('cs-loan'), rate: cv('cs-rate') / 100, tenure: Math.max(1, cv('cs-tenure')),
+              bought: document.getElementById('cs-bought').value, sellcost: cv('cs-sellcost') / 100, years: Math.max(1, Math.round(cv('cs-years'))),
+              growth: cv('cs-growth') / 100, rent: cv('cs-rent'), altrent: cv('cs-altrent'), costs: cv('cs-costs'), alt: cv('cs-alt') / 100 };
+  const out = document.getElementById('cs-out');
+  if (!o.value) { out.innerHTML = '<p class="tool-note">Enter what the property is worth today.</p>'; return; }
+  const x = sellModel(o, o.growth);
+  let lo = -0.3, hi = 0.3, be = null;
+  const d = g => { const y = sellModel(o, g); return y.keep - y.sell; };
+  if (d(lo) < 0 && d(hi) > 0) { for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (d(mid) < 0) lo = mid; else hi = mid; } be = (lo + hi) / 2; }
+  const diff = x.keep - x.sell;
+  out.innerHTML = bigs([
+    ['Cash if you sell today', money(x.netNow)],
+    [`Keeping, after ${o.years} yrs`, money(x.keep)],
+    [`Selling, after ${o.years} yrs`, money(x.sell)],
+    [diff >= 0 ? 'Keeping is ahead by' : 'Selling is ahead by', money(Math.abs(diff)), diff >= 0 ? 'pos' : 'neg'],
+  ]) + (x.ssdNow ? `<div class="calc-warn">Selling now pays seller's stamp duty of ${money(x.ssdNow)}.</div>` : '') + lines([
+    ["Seller's stamp duty today", money(-x.ssdNow)],
+    ['Selling costs today', money(-o.value * o.sellcost)],
+    ['Loan repaid today', money(-o.loan)],
+    ['Cash if you sell today', money(x.netNow), true],
+    [`Value after ${o.years} years at ${(o.growth * 100).toFixed(1)}% a year`, money(x.valueN)],
+    [`Seller's stamp duty then`, money(-x.ssdN)],
+    ['Loan left then', money(-x.bal)],
+    [`Rent less costs and instalments, with ${(o.alt * 100).toFixed(1)}% a year return`, money(x.keepFlows)],
+    ['Keeping: what you would have', money(x.keep), true],
+    [`Selling: today's cash grown at ${(o.alt * 100).toFixed(1)}% a year, less rent paid elsewhere`, money(x.sell), true],
+    ['Price growth a year at which both come out equal', be == null ? '—' : fmtPct(be)],
+  ]) + '<p class="tool-note">Both sides are counted as if sold or cashed out at the end. Tax on rent or investment returns, CPF refunds with accrued interest, and the cost of buying again are not included.</p>';
+}
+const CALC_INPUTS = () => [...document.querySelectorAll('#tab-calc .calc-in input, #tab-calc .calc-in select')];
+let calcBuilt = false;
+function runCalcs() {
+  if (!calcBuilt) {
+    calcBuilt = true;
+    const saved = store.get('calc', {});
+    CALC_INPUTS().forEach(i => { if (saved[i.id] != null) i.value = saved[i.id]; });
+    document.getElementById('tab-calc').addEventListener('input', e => {
+      if (!e.target.closest('.calc-in')) return;
+      const s = {}; CALC_INPUTS().forEach(i => { s[i.id] = i.value; }); store.set('calc', s);
+      runCalcs();
+    });
+    document.querySelectorAll('.calc-tab').forEach(t => t.addEventListener('click', () => {
+      document.querySelectorAll('.calc-tab').forEach(x => x.setAttribute('aria-selected', String(x === t)));
+      ['invest', 'yield', 'sell'].forEach(c => { document.getElementById('calc-' + c).hidden = c !== t.dataset.calc; });
+    }));
+    document.getElementById('calc-from').addEventListener('change', e => {
+      const r = SCORES && SCORES.index && SCORES.index.get(e.target.value);
+      if (!r) return;
+      const price = Math.round(r.price / 1000) * 1000;
+      ['ci-price', 'cy-price', 'cs-value'].forEach(id => { document.getElementById(id).value = price; });
+      if (r.rent) { document.getElementById('ci-rent').value = r.rent; document.getElementById('cy-rent').value = r.rent; }
+      const s = {}; CALC_INPUTS().forEach(i => { s[i.id] = i.value; }); store.set('calc', s);
+      runCalcs();
+    });
+  }
+  runInvest(); runYield(); runSell();
+}
+function fillCalcFrom() {
+  const sel = document.getElementById('calc-from');
+  const keys = [...new Set([...COMPARE, ...WATCH.map(w => w.key)])].filter(k => SCORES && SCORES.index && SCORES.index.get(k));
+  sel.innerHTML = '<option value="">' + (keys.length ? 'a development in Compare or Watchlist…' : 'add developments to Compare or Watchlist first') + '</option>' +
+    keys.map(k => { const r = SCORES.index.get(k); return `<option value="${escAttr(k)}">${escAttr(r.project)} · ${r.bedroomType} · ${fmtM(r.price)}${r.rent ? ' · rent ' + fmtP(r.rent) : ''}</option>`; }).join('');
+}
+
+// ══════════════════════════════════════════════════════
+//  BACKTEST
+// ══════════════════════════════════════════════════════
+let btBuilt = false;
+function initBacktest() {
+  const panel = document.getElementById('tab-backtest');
+  if (needReal(panel)) return;
+  if (btBuilt) return;
+  btBuilt = true;
+  const first = ACTIVE_DATA.reduce((m, x) => Math.min(m, ymOf(x)), Infinity);
+  const sel = document.getElementById('bt-asof');
+  const opts = [];
+  // Needs a full 24-month window before the date and at least a year after it.
+  for (let t = first + SCORE_WINDOW - 1; t <= DATA_END - 12; t++) if (t % 6 === 5) opts.push(t);
+  sel.innerHTML = opts.map(t => `<option value="${t}">${ymLabel(t)}</option>`).join('');
+  if (opts.length) sel.value = String(opts[Math.max(0, opts.length - 2)]);
+  const brs = [...new Set(SCORES.rows.map(r => r.bedroomType))].sort((a, b) => (brNum(a) ?? 9) - (brNum(b) ?? 9));
+  document.getElementById('bt-br').innerHTML = '<option value="">All</option>' + brs.map(b => `<option>${b}</option>`).join('');
+  document.getElementById('bt-run').addEventListener('click', runBacktest);
+  if (!opts.length) document.getElementById('bt-out').innerHTML = '<p class="tool-note">Not enough history for a backtest yet.</p>';
+}
+function runBacktest() {
+  const out = document.getElementById('bt-out');
+  const asOf = +document.getElementById('bt-asof').value, scoreKey = document.getElementById('bt-score').value, brSel = document.getElementById('bt-br').value;
+  out.innerHTML = '<p class="tool-note">Working…</p>';
+  setTimeout(() => {
+    const past = computeScores(ACTIVE_DATA, asOf);
+    const med = a => a.length >= 3 ? sortedMedian(a) : null;
+    const inWin = (a, lo, hi) => a.filter(s => s.t > lo && s.t <= hi).map(s => s.psf);
+    const pts = [];
+    past.rows.forEach(r => {
+      if (r[scoreKey] == null || (brSel && r.bedroomType !== brSel)) return;
+      const sales = SALES_BY_KEY.get(rowKey(r)) || [];
+      const b = med(inWin(sales, asOf - 12, asOf)), a = med(inWin(sales, DATA_END - 12, DATA_END));
+      if (b == null || a == null) return;
+      const ch = a / b - 1;
+      pts.push({ s: r[scoreKey], ch, seg: r.segment });
+    });
+    // The market move is the median move of the rows tested in the same segment, so
+    // new launches at higher prices do not count as the market rising.
+    const segMove = {};
+    for (const sg of new Set(pts.map(p => p.seg))) segMove[sg] = sortedMedian(pts.filter(p => p.seg === sg).map(p => p.ch));
+    pts.forEach(p => { p.ex = segMove[p.seg] != null ? p.ch - segMove[p.seg] : null; });
+    if (pts.length < 25) { out.innerHTML = `<p class="tool-note">Only ${pts.length} developments have enough sales in both periods. Try another date or all bedrooms.</p>`; document.getElementById('bt-chart-wrap').hidden = true; return; }
+    pts.sort((p, q) => p.s - q.s);
+    const Q = 5, groups = [];
+    for (let i = 0; i < Q; i++) groups.push(pts.slice(Math.floor(i * pts.length / Q), Math.floor((i + 1) * pts.length / Q)));
+    // Rank correlation between score and the move against the market.
+    const withEx = pts.filter(p => p.ex != null);
+    const rankOf = (arr, key) => { const idx = arr.map((p, i) => [p[key], i]).sort((x, y) => x[0] - y[0]); const rk = new Array(arr.length); idx.forEach(([, i], r) => { rk[i] = r; }); return rk; };
+    const ra = rankOf(withEx, 's'), rb = rankOf(withEx, 'ex'), n = withEx.length;
+    const rho = 1 - 6 * ra.reduce((s, r, i) => s + (r - rb[i]) ** 2, 0) / (n * (n * n - 1));
+    const label = { overall: 'Overall', value: 'Value', liquidity: 'Liquidity', age: 'Age', mrt: 'MRT' }[scoreKey];
+    out.innerHTML = `<p class="tool-sub" style="margin-bottom:8px">${pts.length.toLocaleString()} development × bedroom rows scored with sales to ${ymLabel(asOf)}. Price move: median PSF in the 12 months to ${ymLabel(asOf)} against the 12 months to ${ymLabel(DATA_END)}. Rank correlation of ${label} score with the move against the market: <strong>${rho.toFixed(2)}</strong> (0 means no link; above 0, higher scores did better).</p>` +
+      `<table class="calc-lines"><tr class="tot"><td>${label} score group</td><td>Score range</td><td>Rows</td><td>Median price move</td><td>Against its market segment</td><td>Beat the segment</td></tr>` +
+      groups.map((g, i) => {
+        const ex = g.filter(p => p.ex != null);
+        return `<tr><td>${i === 0 ? 'Lowest fifth' : i === Q - 1 ? 'Highest fifth' : ['', 'Second', 'Middle', 'Fourth'][i] + ' fifth'}</td><td>${g[0].s}–${g[g.length - 1].s}</td><td>${g.length}</td>` +
+               `<td>${fmtSigned(sortedMedian(g.map(p => p.ch)))}</td><td>${fmtSigned(sortedMedian(ex.map(p => p.ex)))}</td><td>${fmtPct(ex.filter(p => p.ex > 0).length / (ex.length || 1), 0)}</td></tr>`;
+      }).join('') + '</table>' +
+      `<p class="tool-note">Median move of the rows tested, by segment (the benchmark): ${Object.entries(segMove).map(([s, v]) => `${s} ${fmtSigned(v)}`).join(' · ')}.</p>`;
+    const wrap = document.getElementById('bt-chart-wrap'); wrap.hidden = false;
+    kill('bt');
+    CH.bt = new Chart(document.getElementById('c-backtest').getContext('2d'), {
+      type: 'bar',
+      data: { labels: ['Lowest fifth', 'Second', 'Middle', 'Fourth', 'Highest fifth'],
+              datasets: [{ label: 'Median move against the segment', data: groups.map(g => { const e = g.filter(p => p.ex != null).map(p => p.ex); return e.length ? +(sortedMedian(e) * 100).toFixed(2) : null; }),
+                           backgroundColor: groups.map(g => { const e = g.filter(p => p.ex != null).map(p => p.ex); return e.length && sortedMedian(e) >= 0 ? '#16a34a' : '#C0392B'; }), borderRadius: 4 }] },
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.raw > 0 ? '+' : ''}${c.raw}% against the segment` } } },
+        scales: { x: { grid: { display: false }, ticks: { font: TF }, title: { display: true, text: `${label} score, ${ymLabel(asOf)}`, font: TF } },
+                  y: { grid: { color: GRID }, ticks: { font: TF, callback: v => v + '%' } } } } });
+  }, 20);
+}
+
+// ══════════════════════════════════════════════════════
+//  MODAL HELPERS
+// ══════════════════════════════════════════════════════
+function openModal()  { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function setMsg(type,txt){
+  const el=document.getElementById('m-msg');
+  el.className='modal-msg '+type;
+  el.style.whiteSpace='pre-wrap';
+  el.textContent=txt;
+}
+document.getElementById('modal').addEventListener('click', e=>{
+  if(e.target===document.getElementById('modal')) closeModal();
+});
+
+// ══════════════════════════════════════════════════════
+//  EVENTS
+// ══════════════════════════════════════════════════════
+['f-district','f-bedroom','f-mrt','f-sizeband','f-year','f-month','f-tenure','f-segment','f-saletype','f-proptype','f-project'].forEach(id=>{
+  document.getElementById(id).addEventListener('change',()=>{curPage=1;update();});
+});
+document.getElementById('btn-reset').addEventListener('click',()=>{
+  document.getElementById('f-mrt').value='all';
+  Object.keys(MULTI_FILTERS).forEach(id=>msClear(id, true));
+  msOpen(null, false);
+  setProject('all', { silent:true });   // also clears the search box
+  update();
+});
+document.getElementById('btn-connect').addEventListener('click', openModal);
+
+// ══════════════════════════════════════════════════════
+//  INIT — try to auto-detect ura_data.js
+// ══════════════════════════════════════════════════════
+(async function init() {
+  initMultiSelects();
+  initScoreTable();
+  initTabs();
+  initProjectSearch();
+  initFilters();
+  updateHeaderRange();
+  update(); // start with sample data immediately
+
+  // Try to load real data in background
+  const banner=document.getElementById('data-banner');
+  banner.className='data-banner loading';
+  banner.innerHTML='⏳ Checking for <strong>ura_data.js</strong>…';
+
+  const ok = await tryLoadRealData();
+  if (ok) {
+    activateRealData(window.URA_DATA);
+  } else {
+    banner.className='data-banner sample';
+    banner.innerHTML='⚠️ Displaying <strong>synthetic sample data</strong>. <span class="banner-link" onclick="openModal()">Connect to URA API or run fetch_ura_data.py to load real transactions →</span>';
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,23 @@
-# Generated data — re-create with fetch_ura_data.py
+# URA data: large, and fetched with your own key. Never commit it.
 ura_data.js
+**/ura_data.js
+**/ura_data_new.js
+**/ura_rentals*.js
+**/ura_locations*.js
 
-# Python cache
+# Downloads the build scripts cache
+location-data/raw/
+
+# Reviewer working files (floor-plan ratings must not be published)
+collect/*
+!collect/round-2/
+collect/round-2/*
+!collect/round-2/returned/
+collect/round-2/returned/*
+!collect/round-2/returned/mrt_stations_future.csv
+
+# Local tools
+.netlify
+.claude/
 __pycache__/
 *.pyc
