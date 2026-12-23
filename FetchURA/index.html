@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Singapore Condo Price Tracker</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script async onload="if(typeof IS_REAL!=='undefined' && IS_REAL)update()" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -45,6 +45,7 @@
     .fg select:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(44,74,140,.1); }
     .fg select.wide { min-width:185px; }
     .fg select[hidden] { display:none; }
+    .filters-card[hidden] { display:none; }
     /* Multi-select dropdown: a button plus a panel of tick boxes. Nothing ticked = all. */
     .ms { position:relative; }
     .ms-btn { width:100%; min-width:120px; max-width:220px; text-align:left; padding:6px 24px 6px 9px; border:1.5px solid var(--border); border-radius:7px; font:inherit; font-size:12.5px; color:var(--text); background:#fff url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") no-repeat right 5px center/14px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:border-color .15s; }
@@ -299,7 +300,7 @@
 
 <!-- TABS -->
 <nav class="tabs" role="tablist" aria-label="Dashboard sections">
-  <button type="button" role="tab" class="tab" data-tab="market" aria-selected="true">Market</button>
+  <button type="button" role="tab" class="tab" data-tab="home" aria-selected="false">Find a home</button><button type="button" role="tab" class="tab" data-tab="market" aria-selected="true">Market</button>
   <button type="button" role="tab" class="tab" data-tab="scores" aria-selected="false">Scores</button>
   <button type="button" role="tab" class="tab" data-tab="finder" aria-selected="false">Finder</button>
   <button type="button" role="tab" class="tab" data-tab="compare" aria-selected="false">Compare <span class="tab-n" id="tab-n-compare"></span></button>
@@ -322,7 +323,7 @@
       <select id="f-bedroom">
         <option value="all">All Types</option>
         <option>Studio</option><option>1-Bedroom</option><option>2-Bedroom</option>
-        <option>3-Bedroom</option><option>4-Bedroom</option><option>5-Bedroom</option><option>Penthouse</option>
+        <option>3-Bedroom</option><option>4-Bedroom</option><option>5-Bedroom</option><option>6-Bedroom</option><option>Penthouse</option>
       </select>
     </div>
     <div class="fg ura-only" id="fg-mrt">
@@ -404,7 +405,55 @@
     <button class="btn-reset" id="btn-reset">↺ Reset</button>
   </div>
 
-  <section class="tab-panel" id="tab-market" role="tabpanel">
+  <section class="tab-panel" role="tabpanel" id="tab-home" hidden>
+<style>
+#tab-home{--sea:#126653;--ink:#142f3b;color:var(--ink);font:14px/1.55 system-ui;background:#edf3f1;border-radius:18px;padding:clamp(12px,2vw,28px)}
+#tab-home :is(input,select,button){font:inherit;border-radius:8px;padding:9px 11px;background:white;color:var(--ink);border:1px solid #bccfc9;min-width:0;max-width:100%}
+#tab-home button,#tab-home summary{cursor:pointer;font-weight:600}
+#tab-home :is(button:hover,.on){background:var(--sea);color:white}
+#tab-home h2{font-size:clamp(23px,3vw,34px);letter-spacing:-1px;margin:0}
+#tab-home h3{font-size:17px;line-height:1.3;margin:6px 0}
+#tab-home small{display:block;color:#50656a;font-size:12px;margin:5px 0}
+#tab-home label{display:grid;gap:4px;font-size:13px;font-weight:600;min-width:0}
+#tab-home .rowF{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#tab-home .fieldsF,#tab-home .cardsF{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px}
+#tab-home .cardsF{grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));align-items:start}
+#tab-home article,#tab-home form,#tab-home .sheetF{border:1px solid #d7e2df;border-radius:13px;padding:16px;background:white;overflow-wrap:anywhere}
+#tab-home strong{color:var(--sea);font-size:20px}
+#tab-home details{border-top:1px solid #dde7e3;padding-top:10px;margin-top:12px}
+#tab-home a,#tab-home summary{color:var(--sea)}
+#tab-home .flagF{font-size:12px;color:#85501c;background:#fff4dc;padding:6px 9px;border-radius:7px;margin:9px 0}
+#tab-home .capF{font-weight:700;letter-spacing:1.6px;font-size:11px;color:var(--sea)}
+@media print{body.print-list *{visibility:hidden}body.print-list #fResults,body.print-list #fResults *{visibility:visible}body.print-list #fResults{position:absolute;top:0;left:0;width:100%}body.print-list #fResults :is(button,details){display:none}#fResults article{break-inside:avoid}}
+#tab-home ul{margin:4px 0 10px;padding:0;list-style:none;font-size:13px}
+#tab-home li{padding-left:18px;position:relative;margin:4px 0}
+#tab-home li::before{position:absolute;left:0;font-weight:700}
+#tab-home .goodF li::before{content:'+';color:#126653}
+#tab-home .watchF li::before{content:'!';color:#a4541a}
+#tab-home .infoF li::before{content:'·';color:#50656a}
+#tab-home .insF{display:block;font-size:12.5px;margin-top:10px}
+#tab-home .altF{font-size:13px;background:#eaf4f0;border-radius:7px;padding:7px 10px;margin:8px 0}
+#tab-home .picksF{margin:14px 0 20px}
+#tab-home .pickF{border-top:3px solid var(--sea)}
+</style>
+<h2>Find a home</h2>
+<div id="fProfiles" class="rowF"></div>
+<small id="fStorage"></small>
+<details class="sheetF"><summary>Share a shortlist or check listing updates</summary>
+<small>Transfer saved home sizes between devices with a file. Notes are optional. Profiles, budgets, price history and calculator values stay here. Import adds new sizes and leaves existing notes alone.</small>
+<div class="rowF"><button type="button" id="boardExport">Export shortlist</button><label><input id="withNotes" type="checkbox">Include notes and stages</label><label>Import shortlist<input type="file" accept=".json" id="boardImport"></label></div>
+<details><summary>Check a listing file for price cuts</summary>
+<small>Import a current snapshot from your own source as a JSON array. Each listing needs a stable id, project, size in sq ft and asking price in SGD. Compare consecutive imports for this profile. No background fetching.</small>
+<code>[{"id":"A1","project":"Example","size":904,"price":1800000}]</code>
+<label>Listing snapshot<input type="file" id="priceImport" accept=".json"></label></details>
+<div id="boardMsg" role="status"></div></details>
+<form id="fSearch"></form>
+<div id="fModes" class="rowF"></div>
+<div id="fResults" aria-live="polite"></div>
+<details class="sheetF"><summary>Stay or move? Compare equity after ownership costs</summary><div id="fPlan"></div></details>
+</section>
+
+<section class="tab-panel" id="tab-market" role="tabpanel">
   <!-- KPI CARDS -->
   <div class="kpi-grid">
     <div class="kpi">
@@ -914,8 +963,8 @@ const SAMPLE_PROJECTS = [
   {n:"North Park Residences",      d:"D27",tt:"Leasehold",t:"99-year",  p:1110,v:118},
   {n:"Riverfront Residences",      d:"D28",tt:"Leasehold",t:"99-year",  p:1220,v:132},
 ];
-const BR_SIZES = {"Studio":[400,540],"1-Bedroom":[500,660],"2-Bedroom":[650,960],"3-Bedroom":[960,1420],"4-Bedroom":[1420,2050],"5-Bedroom":[2050,2800],"Penthouse":[2200,5000]};
-const BR_MULT  = {"Studio":1.08,"1-Bedroom":1.05,"2-Bedroom":1.00,"3-Bedroom":0.95,"4-Bedroom":0.90,"5-Bedroom":0.88,"Penthouse":1.15};
+const BR_SIZES = {"Studio":[400,540],"1-Bedroom":[500,660],"2-Bedroom":[650,960],"3-Bedroom":[960,1420],"4-Bedroom":[1420,2050],"6-Bedroom":[2500,3100],"5-Bedroom":[2050,2800],"Penthouse":[2200,5000]};
+const BR_MULT  = {"Studio":1.08,"1-Bedroom":1.05,"2-Bedroom":1.00,"3-Bedroom":0.95,"4-Bedroom":0.90,"6-Bedroom":0.87,"5-Bedroom":0.88,"Penthouse":1.15};
 // Calibrated PSF index through 2025; extended automatically for later years so the
 // sample series never falls behind the current calendar year.
 const YR_TREND_BASE = {2020:1.000,2021:1.050,2022:1.125,2023:1.180,2024:1.230,2025:1.260};
@@ -931,7 +980,7 @@ const YR_TREND = (() => {
   return t;
 })();
 const SAMPLE_YEARS = Object.keys(YR_TREND).map(Number).sort((a,b)=>a-b);
-const BRS      = ["Studio","1-Bedroom","2-Bedroom","3-Bedroom","4-Bedroom","5-Bedroom","Penthouse"];
+const BRS      = ["Studio","1-Bedroom","2-Bedroom","3-Bedroom","4-Bedroom","5-Bedroom","6-Bedroom","Penthouse"];
 const BRP      = [0.08,0.18,0.40,0.65,0.88,1.00];
 
 function mkRng(s){return()=>{s=(s*9301+49297)%233280;return s/233280;};}
@@ -1109,7 +1158,7 @@ function applyBedroomMap(data) {
   data.forEach(x => {
     if (x.brSizeRule === undefined) x.brSizeRule = x.bedroomType;   // idempotent on reload
     x.bedroomType = x.brSizeRule;
-    x.brBasis = 'size'; x.brNote = '';
+    x.planUrl=''; x.layoutName=''; x.brBasis = 'size'; x.brNote = '';
     let e = lookup.get(x.project + '|' + x.size);
     if (!e || e.conf === 'ambiguous' || !/^[0-6]$/.test(e.br)) {
       const f = floorLookup.get(x.project + '|' + x.size + '|' + x.floorRange);
@@ -1118,17 +1167,14 @@ function applyBedroomMap(data) {
     if (!e) return;
     if (e.conf === 'ambiguous' || !/^[0-6]$/.test(e.br)) {
       x.brBasis = 'conflict';
-      x.brNote = `Floor plans disagree for this size (${e.br} bedrooms); showing the size estimate.`;
+      x.brNote = `Sources disagree for this size (${e.br} bedrooms); showing the size estimate.`;
       return;
     }
-    // The filters and charts stop at 5-Bedroom, so a 6+ bedroom plan keeps its
-    // size-rule group (in practice Penthouse) and says so in the note.
-    const over = +e.br > 5;
-    x.bedroomType = over ? x.brSizeRule : brLabel(e.br);
+    x.bedroomType = brLabel(e.br);
+    x.planUrl=String(e.url||'').split(/[\s|;]/)[0]; x.layoutName=e.layout||'';
     x.brBasis = e.conf === 'estimated' ? 'listing' : 'plan';
     x.brNote = `${x.brBasis === 'plan' ? 'Floor plan' : 'Listing'}${e.layout ? ': ' + e.layout : ''}` +
-               (over ? ` · ${e.br} bedrooms, grouped under ${x.brSizeRule}`
-                     : x.bedroomType !== x.brSizeRule ? ` · size estimate said ${x.brSizeRule}` : '');
+               (x.bedroomType !== x.brSizeRule ? ` · size estimate said ${x.brSizeRule}` : '');
     if (x.brBasis === 'plan') plan++; else listing++;
     if (x.bedroomType !== x.brSizeRule) changed++;
     projects.add(x.project);
@@ -1154,7 +1200,8 @@ function applyMrtDistance(data) {
     const ratio = +m.walkRatio > 1 ? +m.walkRatio : null;
     MRT_WALK = WM >= 0 && !!ratio && m.rows.some(r => r[WM] !== '');
     if ([P, S, D].every(i => i >= 0)) m.rows.forEach(r => {
-      const walked = MRT_WALK && r[WM] !== '' && r[WM] != null;
+      const walked = MRT_WALK && Number.isFinite(+r[WM]) && +r[WM]>0;
+      if(!walked && !(Number.isFinite(+r[D]) && +r[D]>0))return;
       lookup.set(r[P], {
         station: walked ? r[WS] : r[S], exit: walked ? r[WE] : (E >= 0 ? r[E] : ''),
         dist: walked ? +r[WM] : MRT_WALK ? Math.round(+r[D] * ratio) : +r[D],
@@ -1543,6 +1590,7 @@ function activateRealData(data) {
   b.innerHTML = `<span>✅ Loaded <strong>${data.length.toLocaleString()} real URA transactions</strong> (${Math.min(...yrs)}–${Math.max(...yrs)})${bedroomCoverageNote()}${mrtNote()}${freshnessNote()}</span>`;
   // Show URA-only filters
   document.querySelectorAll('.fg.ura-only').forEach(el => el.classList.add('visible'));
+  document.getElementById('f-mrt').disabled=!MRT_COVERAGE.sales; if(!MRT_COVERAGE.sales)document.getElementById('f-mrt').value='all';
   if (!MRT_COVERAGE.sales) document.getElementById('fg-mrt').classList.remove('visible');
   document.querySelectorAll('.col-ura').forEach(el => el.style.display = '');
   if (!MRT_COVERAGE.sales) document.querySelectorAll('.col-mrt').forEach(el => el.style.display = 'none');
@@ -2151,6 +2199,7 @@ const escAttr = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').repl
 // One bedroom count per sale: floor plan, else listing, else the size estimate.
 // Where it came from is only a hover note, not a label.
 function brCell(t) {
+  if(/^https?:\/\//i.test(t.planUrl))return '<a target="_blank" rel="noopener noreferrer" href="'+escAttr(t.planUrl)+'" title="'+escAttr(t.brNote)+'">'+escAttr(t.bedroomType)+' ↗</a>';
   return t.brNote ? `<span title="${escAttr(t.brNote)}">${t.bedroomType}</span>` : t.bedroomType;
 }
 
@@ -2230,9 +2279,9 @@ document.querySelectorAll('#tbl-head th[data-col]').forEach(th=>{
 function update() {
   filteredData=getFiltered(); curPage=1;
   updateKPIs(filteredData);
-  chartDistrict(filteredData); chartTrend(filteredData); chartBedroom(filteredData);
+  if(window.Chart){ chartDistrict(filteredData); chartTrend(filteredData); chartBedroom(filteredData);
   chartTenure(filteredData);   chartTxnVal(filteredData); chartFHLH(filteredData);
-  chartProjects(filteredData); renderTable(filteredData);
+  chartProjects(filteredData); } renderTable(filteredData);
   scorePage = 1; renderScores();
 }
 
@@ -2241,9 +2290,533 @@ function update() {
 // ══════════════════════════════════════════════════════
 // Everything a visitor chooses (finder criteria, watchlist, compare list,
 // calculator inputs) stays in this browser's localStorage. Nothing is sent anywhere.
+const homeTab=(()=>{
+const el=id=>document.getElementById(id), esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'), money=n=>'S$'+Math.round(n).toLocaleString('en-US'), pct=n=>(n*100).toFixed(1)+'%', button=(text,act,id='',on=false)=>`<button type="button" data-f="${act}" data-id="${esc(id)}" class="${on?'on':''}">${esc(text)}</button>`;
+let saved=true,db,storage='sgcondo.home.1';
+try{db=JSON.parse(localStorage.getItem(storage))}catch{}
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+if(!obj(db))db={};
+if(!obj(db.profiles))db.profiles={};
+for(const k of Object.keys(db.profiles))if(!obj(db.profiles[k]))delete db.profiles[k];
+if(!Object.keys(db.profiles).length)db.profiles.first={name:'My search'};
+if(!Object.hasOwn(db.profiles,db.active))db.active=Object.keys(db.profiles)[0];
+if(!obj(db.board))db.board={};
+for(const k of Object.keys(db.board))if(!obj(db.board[k]))delete db.board[k];
+let p=db.profiles[db.active],prefix=db.active==='first'?'sgcondo.':'sgcondo.'+db.active+'.',mode='Matches',limit=12,rows=[],cache;
+if(!obj(p.filters))p.filters={};if(!Array.isArray(p.compare))p.compare=[];if(!Array.isArray(p.listings))p.listings=[];
+function persist(){
+try{localStorage.setItem(storage,JSON.stringify(db))}catch{saved=false}
+el('fStorage').textContent=saved?'Local profiles share this browser. Anyone using it can open them. Search budgets are saved. Calculator entries clear on reload.':'Storage unavailable. Changes will be lost on reload.'
+}
+function switchTo(id){db.active=id;persist();if(saved){location.hash='home';location.reload()}else alert('Enable browser storage to switch profiles.')}
+const presets={'Balanced':[3,3,2,2,1,1,1],'Own stay':[2,1,2,4,3,0,3],'Retirement':[2,1,1,5,0,0,3],'Investment':[5,4,2,2,0,4,1]};
+function controls(){
+el('fProfiles').innerHTML=`<select aria-label="Profile" id="fWho">${Object.entries(db.profiles).map(([id,v])=>`<option value="${esc(id)}" ${id===db.active?'selected':''}>${esc(v.name)}</option>`).join('')}</select>`+button('New profile','new')+button('Duplicate scenario','copy')+button('Rename','rename')+button('Delete','delete');
+el('fWho').onchange=e=>switchTo(e.target.value);
+let f=p.filters;
+const field=(k,title,opts,hint='')=>`<label>${title}${opts?`<select name="${k}">${opts.map(x=>`<option ${x===f[k]?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input name="${k}" type="${k==='q'?'search':'number'}" min="0" step="any" value="${esc(f[k])}" placeholder="${hint}">`}</label>`;
+let form=el('fSearch');
+form.innerHTML=`<div class="fieldsF">${field('preset','Priorities',Object.keys(presets))}${field('max','Budget · S$',null,'Any')}${field('extra','Stretch ceiling · S$',null,'Optional')}${field('br','Bedrooms',['Any','1','2','3','4','5','6','3–4','4+','Studio'])}${field('size','Minimum sq ft',null,'Any')}${field('mrt','MRT limit · metres',null,'Any')}${field('route','MRT preference',['Required','Preferred','Measured walk only'])}${field('q','Project or district',null,'e.g. D15, D16')}${field('school','Primary school · metres',null,'Any')}${field('basis','Bedroom evidence',['All sources','Plans only'])}${field('floor','Floor band',['All floors','01–05','06–10','11–15','16–20','21+'])}${field('order','Rank by',['Profile fit','Lowest price','Largest size','Most resales','Lowest PSF'])}</div>
+<details><summary>Adjust priorities and see how scores work</summary><small>Weights run from 0 to 5. Fit uses the existing Scores and Finder metrics for each development and bedroom group. At least 70% of weight must be covered. Missing inputs are omitted. School proximity is an estimate, not enrolment eligibility. Retirement emphasises MRT access and layout. Check step-free access separately.</small><div class="fieldsF">${FD_WEIGHTS.map(([k,l],i)=>`<label>${l}<input type="number" name="w${i}" min="0" max="5" value="${esc(f['w'+i]??presets.Balanced[i])}"></label>`).join('')}</div></details>
+<div class="rowF"><button class="on">Update results</button>${button('Reset search','reset')}<span id="fError" role="alert"></span></div><small>Resales only · Last 24 months of data · Same size may include more than one layout. Prices are historical medians, not active listings. Use Finder for broader project searches.</small>`;
+form.elements.preset.onchange=e=>presets[e.target.value].forEach((v,i)=>form.elements['w'+i].value=v);
+form.onsubmit=e=>{e.preventDefault();let next=Object.fromEntries(new FormData(form));if(next.extra&&(!next.max||+next.extra<=+next.max)){el('fError').textContent='Enter a budget and a higher stretch ceiling.';return}p.filters=next;mode='Matches';limit=12;persist();refresh()};
+}
+function groups(){
+if(cache===ACTIVE_DATA)return;
+cache=ACTIVE_DATA;
+let map=new Map(),scores=new Map(SCORES.rows.map(r=>[rowKey(r),r]));
+for(let x of ACTIVE_DATA){
+if(x.saleType!=='Resale'||!(x.transactionValue>0&&x.size>0))continue;
+let key=rowKey(x)+'|'+x.size;
+if(!map.has(key))map.set(key,{key,x,r:scores.get(rowKey(x))||{},sales:[]});
+map.get(key).sales.push(x)
+}
+rows=[...map.values()];
+for(let g of rows)g.sales.sort((a,b)=>ymOf(b)-ymOf(a));
+}
+function classify(g,f){
+let {x,r,sales}=g,br=x.bedroomType==='Studio'?'Studio':String(brNum(x.bedroomType)),floor=f.floor,low=parseInt(floor),all=sales.filter(t=>ymOf(t)>DATA_END-24);
+if(!all.length)return;
+let deals=all.filter(t=>!low||parseInt(t.floorRange)>=low&&(low===21||parseInt(t.floorRange)<low+5));
+if(!deals.length)return;
+let prices=deals.map(t=>t.transactionValue).sort((a,b)=>a-b),price=medianSorted(prices),miss=[],check=[],stretch=false;
+if(f.q&&!f.q.toLowerCase().split(',').some(q=>q.trim()&&`${x.project} ${x.district}`.toLowerCase().includes(q.trim())))return;
+if(f.br&&f.br!=='Any'&&!(f.br==='4+'?+br>=4:f.br==='3–4'?['3','4'].includes(br):br===f.br))return;
+if(f.size&&x.size<+f.size)miss.push(`${f.size-x.size} sq ft short`);
+if(f.max&&price>+f.max){if(f.extra&&price<=+f.extra)stretch=true;else miss.push(`${money(price-+(f.extra||f.max))} above ceiling`)}
+if(f.mrt&&f.route!=='Preferred'){
+if(!Number.isFinite(x.mrtDist)||f.route==='Measured walk only'&&x.mrtHow!=='walk')check.push('Verify walking route');
+else if(x.mrtDist>+f.mrt)miss.push(`${x.mrtDist-f.mrt} m over MRT limit`)
+}
+if(f.school){if(r.schoolDist==null)check.push('School distance missing');else if(r.schoolDist>f.school)miss.push('Outside school radius')}
+if(deals.length<3)check.push('Fewer than 3 sales');
+if(x.brBasis==='conflict'||f.basis==='Plans only'&&x.brBasis!=='plan'||f.br&&f.br!=='Any'&&x.brBasis==='size')check.push('Confirm bedroom count');
+let w=FD_WEIGHTS.map(([k],i)=>+(f['w'+i]??presets.Balanced[i])),sum=0,covered=0,total=0;
+FD_WEIGHTS.forEach(([k],i)=>{total+=w[i];if(r[k]!=null){sum+=w[i]*r[k];covered+=w[i]}});
+let coverage=total?covered/total:0,fit=coverage>=.7?Math.round(sum/covered):null;
+let category=miss.length?'Near misses':check.length?'Verify':stretch?'Stretch':'Matches';
+return {...g,deals,prices,price,all,fit,coverage,category,miss,check,stretch,psf:price/x.size,preferred:f.mrt&&f.route==='Preferred'&&x.mrtDist<=+f.mrt}
+}
+// Keep per-card asking prices out of profile storage.
+function evidenceStats(sales, end, months) {
+  const period = sales.filter(t => ymOf(t) > end - months && ymOf(t) <= end);
+  const prices = period.map(t => t.transactionValue).sort((a,b) => a-b);
+  const n = prices.length;
+  if (!n) return {n};
+  function quantile(f) {
+    const i = (n-1)*f, lo = Math.floor(i);
+    return prices[lo] + (i-lo)*(prices[Math.ceil(i)]-prices[lo]);
+  }
+  return {n, last: Math.max(...period.map(ymOf)), median: quantile(.5),
+    lower: quantile(.25), upper: quantile(.75)};
+}
+function evidenceReplay(sales, first, end) {
+  const tests = [];
+  for (let cutoff=end-12; cutoff-23>=first; cutoff-=6) {
+    const before = evidenceStats(sales, cutoff, 24);
+    const after = evidenceStats(sales, cutoff+12, 12);
+    if (before.n<3 || after.n<3) continue;
+    tests.push({cutoff, before, after, move:after.median/before.median-1});
+  }
+  return tests;
+}
+function evidenceGap(ask, base) {
+  if (!Number.isFinite(ask) || ask<=0 || !(base>0)) return '';
+  const delta=ask-base;
+  if (!delta) return 'At the resale median.';
+  return money(Math.abs(delta))+' ('+pct(Math.abs(delta)/base)+') '+(delta>0?'above':'below')+' the median.';
+}
+document.addEventListener('input', event => {
+  const input = event.target;
+  if (!input.matches?.('input[data-resale-base]')) return;
+  input.closest('label').nextElementSibling.textContent = evidenceGap(input.valueAsNumber, Number(input.dataset.resaleBase));
+});
+let evidenceData, evidenceStart;
+function evidenceView(g) {
+  if (evidenceData!==ACTIVE_DATA) {
+    evidenceData=ACTIVE_DATA;
+    evidenceStart=ACTIVE_DATA.reduce((min,t)=>Math.min(min,ymOf(t)),DATA_END);
+  }
+  const sales=g.sales.filter(t=>t.saleType==='Resale' && t.project===g.x.project &&
+    t.bedroomType===g.x.bedroomType && t.size===g.x.size && t.transactionValue>0 && ymOf(t)<=DATA_END);
+  const bands=[...new Set(g.deals.map(t=>t.floorRange).filter(f=>/^\d+-\d+$/.test(f)))].sort();
+  const all=evidenceStats(sales,DATA_END,24);
+  const sections=['',...bands].map(band=>{
+    const cohort=band?sales.filter(t=>t.floorRange===band):sales;
+    const now=band?evidenceStats(cohort,DATA_END,24):all;
+    const title=band?'Floors '+esc(band):'All floors';
+    const runs=evidenceReplay(cohort,evidenceStart,DATA_END);
+    const comparison=band && now.n>=3 && now.n<all.n
+      ? ' · '+pct(now.median/all.median-1)+' vs inclusive all-floor median':'';
+    const detail=now.n>=3
+      ? '<small>Middle 50% '+money(now.lower)+' – '+money(now.upper)+comparison+'</small>'+
+        '<label>Asking price · SGD<input type="number" min="1" step="any" autocomplete="off" placeholder="Enter price" data-resale-base="'+now.median+'"></label><output aria-live="polite"></output>'
+      : '<small>At least three sales needed to compare an asking price.</small>';
+    const replay=runs.length
+      ? '<small>'+runs.length+' qualifying windows · median change '+pct(sortedMedian(runs.map(row=>row.move)))+'</small>'+
+        runs.map(({cutoff,before,after,move})=>'<small>'+ymLabel(cutoff)+' · '+money(before.median)+' ('+before.n+') → '+money(after.median)+' ('+after.n+') · '+pct(move)+'</small>').join('')
+      : '<small>Too few comparable resales for this test.</small>';
+    return '<details><summary>'+title+' · '+now.n+' sales'+(now.n>=3?' · '+money(now.median):'')+'</summary>'+
+      '<small>Latest sale '+ymLabel(now.last)+'</small>'+detail+'<details><summary>Rolling backtest</summary>'+replay+'</details></details>';
+  });
+  return '<details><summary>Compare asking price &amp; backtest</summary>'+
+    '<small>Same project, bedroom group and size. Medians over 24 months ending '+ymLabel(DATA_END)+'. Choose a floor band to check a specific asking price. All floors includes every band.</small>'+
+    sections.join('')+
+    '<small>At six-month intervals the test compares the preceding 24-month median with the next 12-month median. Counts in brackets. Each period needs three sales. Windows overlap. Different stacks, condition, layout and sale dates may explain differences. Changes exclude costs and do not measure individual gains.</small></details>';
+}
+
+function advancedPlan(el) {
+  // Single-currency scenario model. Cash and CPF are separate funding pools.
+  function simulate(v) {
+    const equity = v.oldPrice - v.oldLoan - v.exit;
+    const released = equity - v.refund;
+    const due = v.newPrice - v.newLoan;
+    if (!(v.oldPrice > 0 && v.newPrice > 0)) throw Error('Enter both property prices.');
+    if (due < 0) throw Error('The replacement loan exceeds the purchase price.');
+    if (v.refund > Math.max(0, equity)) throw Error('Check the CPF refund against net sale proceeds. Model any separate top-up outside this comparison.');
+    if (v.use > Math.min(due, v.cpf + v.refund)) throw Error('Upfront CPF use exceeds the downpayment or available CPF.');
+    function path(move) {
+      const side = move ? 'new' : 'old';
+      const amount = k => v[side + k];
+      let cash = v.cash + (move ? released - due + v.use - v.fees : 0);
+      let cpf = v.cpf + (move ? v.refund - v.use : 0);
+      const initial = cash;
+      const principal = amount('Loan'), rate = amount('Rate') / 1200;
+      const term = amount('Term') * 12;
+      const payment = rate ? principal * rate / -Math.expm1(-term * Math.log1p(rate)) : principal / term;
+      let balance = principal, interest = 0, cpfPaid = 0, cashPaid = 0;
+      let short = cash < -0.005 ? 0 : null;
+      const snapshots = [];
+      for (let month = 1; month <= v.horizon * 12; month++) {
+        const charge = balance * rate;
+        const instalment = month >= term ? balance + charge : Math.min(payment, balance + charge);
+        balance = Math.max(0, balance + charge - instalment);
+        interest += charge;
+        cpf = cpf * (1 + v.cpfYield / 100) ** (1 / 12) + v.cpfIn;
+        const draw = Math.min(instalment, cpf, amount('Draw'));
+        cpf -= draw;
+        cpfPaid += draw;
+        cashPaid += instalment - draw;
+        cash += Math.max(cash, 0) * ((1 + v.cashYield / 100) ** (1 / 12) - 1)
+          + v.cashIn - amount('Costs') - (instalment - draw);
+        if (cash < -0.005 && short == null) short = month;
+        if (month % 12 === 0) {
+          const year = month / 12;
+          const home = amount('Price') * (1 + amount('Growth') / 100) ** year - balance;
+          snapshots.push({year, home, cash, cpf, total: home + cash + cpf});
+        }
+      }
+      return {initial, payment, balance, principalPaid: principal - balance, interest,
+        cpfPaid, cashPaid, short, snapshots, last: snapshots.at(-1)};
+    }
+    return {released, upCash: due - v.use + v.fees, stay: path(false), move: path(true)};
+  }
+  if (!el) return simulate;
+  const host = el('fPlan');
+  if (!host?.insertAdjacentHTML) return;
+  const inputs = [];
+  function field(key, label, value = 0, min = 0, max = 1e12, step = 'any') {
+    inputs.push(key);
+    return `<label>${label}<input name="${key}" type="number" required step="${step}" min="${min}" max="${max}" value="${value}"></label>`;
+  }
+  function home(prefix, title) {
+    return `<h3>${title}</h3><div class="fieldsF">${[
+      field(prefix+'Price', prefix==='old'?'Current value':'Purchase price', '', 1),
+      field(prefix+'Loan','Mortgage balance'),
+      field(prefix+'Term','Loan years left',25,1,50,1),
+      field(prefix+'Rate','Loan rate %',0,0,50),
+      field(prefix+'Draw','Monthly CPF payment cap'),
+      field(prefix+'Growth','Annual price change %',0,-99,100),
+      field(prefix+'Costs','Monthly costs less rent',0,-1e9)
+    ].join('')}</div>`;
+  }
+  host.insertAdjacentHTML('afterend', `<details><summary>Include mortgages, CPF and monthly savings</summary>
+    <small>Independent scenario in SGD. Enter each amount yourself, including any CPF refund and eligible CPF use. Assume the existing home sells before purchase. This model does not determine loan or CPF eligibility. Figures stay on this page.</small>
+    <form id="cfLadder" autocomplete="off">
+    <h3>Your resources</h3>
+    <div class="fieldsF">${[
+      field('cash','Available cash'),field('cpf','Available CPF before sale'),
+      field('cashIn','Monthly cash before housing'),field('cpfIn','Monthly CPF inflow'),
+      field('cashYield','Annual cash return %',0,-99,100),field('cpfYield','Annual CPF return %',0,0,100),
+      field('horizon','Years to compare',7,1,50,1)
+    ].join('')}</div>
+    <small>Enter monthly cash after everyday spending. Include maintenance, taxes and insurance in housing costs. Exclude mortgage payments from those costs.</small>
+    ${home('old','Stay in the current home')}${home('new','Move to a replacement home')}
+    <h3>Sale and purchase</h3>
+    <div class="fieldsF">${[
+      field('exit','Current sale fees and duties'),field('refund','CPF refund including interest'),
+      field('use','CPF for downpayment'),field('fees','Cash fees, duties and renovation')
+    ].join('')}</div>
+    <div class="rowF"><button class="on" type="submit">Compare paths</button><button type="reset">Clear figures</button></div>
+    <div id="cfLadderOut" aria-live="polite"></div></form>
+    <small>Constant rates and equal monthly payments. Unused CPF and cash grow monthly. Cash covers CPF shortfalls. Negative cash indicates missing funding and incurs no borrowing cost here. End values include home equity before a future sale, with no future disposal fees or CPF transfer. No tax or financing rules are applied automatically.</small></details>`);
+  const form = el('cfLadder'), out = el('cfLadderOut');
+  const money = n => new Intl.NumberFormat('en-SG',{style:'currency',currency:'SGD',maximumFractionDigits:0}).format(Math.round(n)||0);
+  function card(title, r) {
+    return `<article><h3>${title}</h3><strong>${money(r.last.total)}</strong> combined assets
+      <div>Cash after closing · ${money(r.initial)}</div>
+      <div>Monthly mortgage · ${money(r.payment)}</div>
+      <small>Over the full period</small>
+      <div>Mortgage from cash · ${money(r.cashPaid)}<br>Mortgage from CPF · ${money(r.cpfPaid)}<br>Principal repaid · ${money(r.principalPaid)}<br>Interest paid · ${money(r.interest)}</div>
+      <small>End of year ${r.last.year}</small>
+      <div>Loan left · ${money(r.balance)}<br>Home equity · ${money(r.last.home)}<br>Cash · ${money(r.last.cash)}<br>CPF · ${money(r.last.cpf)}</div>
+      ${r.short==null?'':`<div class="flagF">Cash shortfall ${r.short===0?'at closing':'in month '+r.short}. Additional funding required.</div>`}
+    </article>`;
+  }
+  form.oninput = form.onreset = () => {out.textContent=''};
+  form.onsubmit = event => {
+    event.preventDefault();
+    try {
+      const v = Object.fromEntries(inputs.map(k=>[k,form.elements[k].valueAsNumber]));
+      const {released,upCash,stay,move} = simulate(v);
+      const delta = move.last.total - stay.last.total;
+      out.innerHTML = `<p>Cash from sale after CPF refund · ${money(released)}<br>Cash due for replacement · ${money(upCash)}</p>
+      <div class="rowF">${move.short!=null||stay.short!=null?'Resolve funding gaps before comparing outcomes.':Math.abs(delta)<0.5?'Both paths end with equal assets.':(delta>0?'Moving':'Staying')+' ends ahead by '+money(Math.abs(delta))}</div>
+      <div class="cardsF">${card('Stay',stay)}${card('Move',move)}</div>
+      <details><summary>Yearly combined assets</summary>${stay.snapshots.map((s,i)=>`<div>Year ${s.year} · Stay ${money(s.total)} · Move ${money(move.snapshots[i].total)}</div>`).join('')}</details>`;
+    } catch (error) {out.textContent=error.message}
+  };
+}
+
+function exportBoard(board,notes){
+return {format:'sg-condo-shortlist 1',homes:Object.entries(board).map(([key,{note,status}])=>notes?{key,note,status}:{key})}
+}
+function mergeBoard(file,groups,board){
+if(!['sg-condo-shortlist 1','CondoFinder 1'].includes(file?.format)||!Array.isArray(file.homes))throw Error('Choose a shortlist file exported from this page.');
+const known=new Set(groups.map(g=>g.key));let added=0;
+for(const h of file.homes){
+if(!known.has(h?.key)||Object.hasOwn(board,h.key))continue;
+board[h.key]={note:String(h.note??'').slice(0,3000),status:String(h.status??'Shortlisted').slice(0,100)};added++
+}
+return added
+}
+function changes(items,prior=[],max){
+if(!Array.isArray(items)||!items.length||items.length>5000)throw Error('Use an array of 1 to 5,000 listings.');
+let seen=new Set(),before=new Map(prior.map(r=>[r.id,r])),alerts=[],next=[];
+for(let item of items){
+let {id,project,size,price}=item||{};
+if(typeof id!=='string'||!id.trim()||id.length>160||seen.has(id)||typeof project!=='string'||!project.trim()||project.length>160||!Number.isFinite(price)||price<=0||!Number.isInteger(size)||size<=0)throw Error('Check listing IDs, project names, sizes and prices. Use one row per ID.');
+seen.add(id);let prev=before.get(id);
+if(prev&&(prev.project!==project||prev.size!==size))throw Error('A listing ID changed project or size. Check the source first.');
+let row={id,project,size,price};next.push(row);
+if(!prev||price<prev.price)alerts.push({...row,drop:prev?prev.price-price:null,within:max?price<=+max:null})
+}
+return {alerts,next}
+}
+function boardControls(){
+let msg=el('boardMsg');
+el('boardExport').onclick=()=>{
+let file=exportBoard(db.board,el('withNotes').checked);
+if(!file.homes.length){msg.textContent='Save a size to the shortlist first.';return}
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'}));a.download='condo-shortlist.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+};
+for(let id of ['boardImport','priceImport'])el(id).onchange=async e=>{
+let file=e.target.files[0];if(!file)return;
+try{
+if(file.size>2000000)throw Error('Choose a JSON file below 2 MB.');
+let data=JSON.parse(await file.text());
+if(id==='boardImport'){
+let n=mergeBoard(data,rows,db.board);mode='Shortlist';limit=12;refresh();
+msg.textContent=`Added ${n} sizes. Skipped ${data.homes.length-n} duplicates or unknown sizes.`
+}else{
+let {alerts,next}=changes(data,p.listings,p.filters.max);
+p.listings=next;
+msg.innerHTML=`<b>${alerts.length} new or reduced listings out of ${next.length}</b><small>Compared with the last import only. Within budget checks price alone. Showing up to 100 changes.</small>`+alerts.slice(0,100).map(a=>`<div>${esc(a.project)} · ${a.size} sq ft · ${esc(a.id)} · ${money(a.price)} · ${a.drop?'Down '+money(a.drop):'New'} ${a.within?' · Within budget':''}</div>`).join('')
+}
+persist()
+}catch(err){msg.textContent=err instanceof SyntaxError?'Invalid JSON file.':err.message}
+finally{e.target.value=''}
+}
+}
+
+
+let current=[];
+// ── Recommendations: plain reasons drawn from the same data as the scores.
+// They describe past sales. They are not forecasts (see the Backtest tab).
+const signedPct=n=>Math.abs(n*100).toFixed(0)+'%';
+function reasons(g){
+const {x,r,deals,all,price}=g,good=[],watch=[];
+const w=k=>{const i=FD_WEIGHTS.findIndex(a=>a[0]===k);return 1+ +(p.filters['w'+i]??presets.Balanced[i])};
+const plus=(k,s,text)=>good.push({s:s*w(k),text}),minus=(s,text)=>watch.push({s,text});
+if(r.comp&&r.sales>=5){
+const basis=`${r.comp.label}, ${r.comp.n} sales in ${r.comp.projects} developments`;
+if(r.diff<=-.04)plus('value',Math.min(3,-r.diff*20),`${signedPct(r.diff)} cheaper per sq ft than similar homes (${basis})`);
+if(r.diff<=-.2)minus(3,'Priced far below similar homes. Find out why: condition, facing, lease or layout');
+if(r.diff>=.08)minus(1+r.diff*10,`${signedPct(r.diff)} dearer per sq ft than similar homes (${basis})`);
+}
+if(r.turnover!=null&&r.liquidity>=70)plus('liquidity',r.liquidity/50,`Resells often: about ${(r.turnover*100).toFixed(0)}% of units change hands a year, more than ${Math.min(99,r.liquidity)}% of developments`);
+if(r.turnover!=null&&r.liquidity<=20)minus(2,`Slow to resell: about ${(r.turnover*100).toFixed(1)}% of units change hands a year`);
+if(Number.isFinite(x.mrtDist)){
+const about=x.mrtHow==='walk'?'':'about ',mins=x.mrtHow==='walk'&&x.mrtDist<50?'Right beside':x.mrtMin?`${x.mrtMin}-minute walk`:`${about}${x.mrtDist} m`;
+if(x.mrtDist<=500)plus('mrt',x.mrtDist<=300?2.5:1.8,mins==='Right beside'?`Right beside ${x.mrtStation} MRT`:`${mins[0].toUpperCase()+mins.slice(1)} to ${x.mrtStation} MRT`);
+if(x.mrtDist>1000)minus(x.mrtDist>1500?2.5:1.5,`${mins[0].toUpperCase()+mins.slice(1)} to the nearest MRT (${x.mrtStation})`);
+}
+if(r.leaseLeft!=null&&r.leaseLeft<65)minus(r.leaseLeft<50?4:2.5,`${r.leaseLeft} years of lease left. CPF use and loans can be limited for you and for your future buyer`);
+if(r.tenureClass==='FH')plus('age',1.2,tenureLabel(r)+' tenure, so no lease decay');
+if(r.ageYears!=null&&r.ageYears>=0&&r.ageYears<=6)plus('age',1.4,`Only about ${r.ageYears} years old`);
+if(r.ageYears>30)minus(1.5,`About ${r.ageYears} years old. Budget for renovation and check the maintenance fund`);
+if(r.yieldScore!=null){
+if(r.yieldScore>=75)plus('yieldScore',r.yieldScore/50,`Gross rental yield about ${pct(r.grossYield)}, higher than ${Math.min(99,r.yieldScore)}% of homes tracked`);
+else if(r.yieldScore<=15)minus(p.filters.preset==='Investment'?3:.8,`Low gross rental yield, about ${pct(r.grossYield)}`);
+}
+if(r.schoolDist!=null&&r.schoolDist<=1000)plus('schoolScore',r.schools1k>=3?1.6:1.2,`${r.schools1k>1?r.schools1k+' primary schools':'A primary school'} within 1 km, nearest ${r.school}`);
+const near=[['supermarket',r.supermDist],['hawker centre',r.hawkerDist],['mall',r.mallDist]].filter(a=>a[1]!=null&&a[1]<=400).map(a=>a[0]);
+if(near.length>=2)good.push({s:1.5,text:`${near.length===3?'Supermarket, hawker centre and mall':near[0][0].toUpperCase()+near[0].slice(1)+' and '+near[1]} within 400 m in a straight line`});
+if(r.units&&r.units<60)minus(1,`Small development (${r.units} units), so few sales to compare`);
+if(all.length<5)minus(1.2,`Only ${all.length} sale${all.length>1?'s':''} of this size in 24 months, so the price is a rough guide`);
+const top=a=>a.sort((m,n)=>n.s-m.s).slice(0,3).map(a=>a.text);
+return {good:top(good),watch:top(watch)}
+}
+// Price guide: what this size sold for, the floor effect and the past-year move.
+function guide(g){
+const out=[],{all,r,x}=g;
+if(all.length>=5){const s=evidenceStats(all,DATA_END,24);out.push(`Half of recent sales of this size were between ${money(s.lower)} and ${money(s.upper)}`)}
+const bands=new Map();
+for(const t of all)if(/^\d+-\d+$/.test(t.floorRange)){if(!bands.has(t.floorRange))bands.set(t.floorRange,[]);bands.get(t.floorRange).push(t.transactionValue)}
+const b=[...bands].filter(a=>a[1].length>=3).sort((m,n)=>parseInt(m[0])-parseInt(n[0]));
+if(b.length>1){const lo=b[0],hi=b.at(-1),gap=sortedMedian(hi[1])-sortedMedian(lo[1]);if(gap>0)out.push(`Floors ${lo[0]} sold for about ${money(gap)} less than floors ${hi[0]}`)}
+const own=yearMove(SALES_BY_KEY.get(rowKey(x))||[],5),area=districtMove(x.district,x.bedroomType);
+if(own!=null&&area!=null)out.push(`Resale price per sq ft ${own>=0?'rose':'fell'} ${pct(Math.abs(own))} over the past year. ${x.district} ${x.bedroomType} homes ${area>=0?'rose':'fell'} ${pct(Math.abs(area))}`);
+return out
+}
+function yearMove(sales,min){
+const pick=(a,b)=>sales.filter(t=>t.saleType==='Resale'&&t.t>a&&t.t<=b).map(t=>t.psf),now=pick(DATA_END-12,DATA_END),was=pick(DATA_END-24,DATA_END-12);
+return now.length>=min&&was.length>=min?sortedMedian(now)/sortedMedian(was)-1:null
+}
+let moveCache=new Map(),moveFor;
+function districtMove(d,b){
+if(moveFor!==ACTIVE_DATA){moveFor=ACTIVE_DATA;moveCache=new Map()}
+const k=d+'|'+b;
+if(!moveCache.has(k))moveCache.set(k,yearMove(ACTIVE_DATA.filter(t=>t.district===d&&t.bedroomType===b).map(t=>({t:ymOf(t),psf:t.psf,saleType:t.saleType})),20));
+return moveCache.get(k)
+}
+// A home that sold for less without giving up size, walk, age or tenure.
+function cheaper(g,pool){
+const {x,r,price}=g;let best=null;
+if(g.deals.length<3||!Number.isFinite(x.mrtDist))return null;
+for(const o of pool){
+const a=o.x,q=o.r;
+if(a.project===x.project||a.district!==x.district||a.bedroomType!==x.bedroomType||o.deals.length<3)continue;
+if(a.size<x.size*.97||o.price>price*.96||!(a.mrtDist<=x.mrtDist+100))continue;
+if(r.ageYears==null||q.ageYears==null||q.ageYears>r.ageYears+3)continue;
+if(r.tenureClass==='FH'?q.tenureClass!=='FH':q.leaseLeft!=null&&r.leaseLeft!=null&&q.leaseLeft<r.leaseLeft-3)continue;
+if(!best||o.price<best.price)best=o
+}
+return best
+}
+function picks(list){
+const used=new Set(),out=[],ok=list.filter(g=>g.deals.length>=3&&g.r.project);
+const add=(title,score,why)=>{
+const best=ok.filter(g=>!used.has(g.x.project)&&score(g)!=null).sort((a,b)=>score(b)-score(a)||b.deals.length-a.deals.length)[0];
+if(best){used.add(best.x.project);out.push({title,g:best,why:why(best)})}
+};
+add('Best all-round',g=>g.deals.length>=5?g.fit:null,g=>`Fit ${g.fit}/100 on your priorities. ${reasons(g).good[0]||''}`.trim());
+add('Best priced against similar homes',g=>g.r.sales>=10&&g.r.diff<0&&g.r.diff>-.2?g.r.value:null,g=>`${signedPct(g.r.diff)} cheaper per sq ft than similar homes`);
+add('Easiest to resell',g=>g.r.turnover,g=>`About ${(g.r.turnover*100).toFixed(0)}% of units resold a year`);
+add('Best rental yield',g=>g.r.yieldShaky?null:g.r.grossYield,g=>`About ${pct(g.r.grossYield)} gross a year`);
+add('Shortest MRT walk',g=>g.x.mrtHow==='walk'?-g.x.mrtDist:null,g=>g.x.mrtDist<50?`Right beside ${g.x.mrtStation} MRT`:`${g.x.mrtDist} m to ${g.x.mrtStation} MRT`);
+if(p.filters.max)add('Most space in budget',g=>g.x.size,g=>`${g.x.size.toLocaleString()} sq ft`);
+return out
+}
+function picksHtml(list){
+const a=picks(list);if(a.length<2)return '';
+const narrowed=['max','br','q','mrt','size','school'].some(k=>p.filters[k]&&p.filters[k]!=='Any');
+return `<section class="picksF"><h3>Top picks from ${list.length.toLocaleString()} matches</h3><small>${narrowed?'One development per pick.':'These cover the whole island. Add a budget, bedrooms or district for picks that suit you.'} Based on past sales, not a forecast: in our backtests, scores did not predict which prices rose.</small><div class="cardsF">${a.map(({title,g,why})=>{
+const i=current.push(g)-1,n=reasons(g);
+return `<article class="pickF"><div class="capF">${esc(title)}</div><h3>${esc(g.x.project)}</h3><div>${esc(g.x.district)} · ${esc(g.x.bedroomType)} · ${g.x.size.toLocaleString()} sq ft · <b>${money(g.price)}</b></div><ul class="goodF"><li>${esc(why)}</li></ul>${n.watch.length?`<ul class="watchF"><li>${esc(n.watch[0])}</li></ul>`:''}<div class="rowF">${button(db.board[g.key]?'Edit note':'Save','save',i)}${button(p.compare.includes(g.key)?'Remove comparison':'Compare','compare',i,p.compare.includes(g.key))}</div></article>`}).join('')}</div></section>`
+}
+function insightHtml(g){
+const n=reasons(g),info=guide(g),alt=cheaper(g,altPool),list=(cls,title,a)=>a.length?`<b class="insF">${title}</b><ul class="${cls}">${a.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';
+return list('goodF','Why it stands out',n.good)+list('watchF','Check first',n.watch)+list('infoF','Price guide',info)+(alt?`<div class="altF"><b>Similar for less:</b> ${esc(alt.x.project)}, ${alt.x.size.toLocaleString()} sq ft, ${money(alt.price)} (${money(g.price-alt.price)} less), ${alt.x.mrtDist} m to ${esc(alt.x.mrtStation)}</div>`:'')
+}
+let altPool=[];
+
+function historyTable(g){
+let end=DATA_END,windows=[];
+for(let i=0;i<6;i++){
+let closing=end-i*12,period=g.sales.filter(x=>ymOf(x)>closing-12&&ymOf(x)<=closing);
+if(!period.length)continue;
+let values=period.map(t=>t.transactionValue);
+windows.push(`<small>${ymLabel(closing-11)} – ${ymLabel(closing)} · ${period.length} sales · ${period.length>=3?money(sortedMedian(values)):'Thin sample'}</small>`)
+}
+return '<details><summary>Annual resale history · all floors</summary>'+windows.join('')+'</details>'
+}
+function card(g){
+let {x,r,key,price,prices,deals,all,coverage,fit}=g,b=db.board[key],bands=new Map();
+for(let t of all){let band=t.floorRange||'Unknown';if(!bands.has(band))bands.set(band,[]);bands.get(band).push(t.transactionValue)}
+let prev=g.sales.filter(t=>ymOf(t)<=DATA_END-24&&ymOf(t)>DATA_END-48),note=[...g.miss,...g.check];
+if(g.stretch)note.push(money(price-p.filters.max)+' above budget');
+if(x.brBasis!=='plan')note.push('Bedroom basis: '+x.brBasis);
+if(x.mrtHow!=='walk')note.push('Walking distance unconfirmed');
+if(p.filters.mrt&&p.filters.route==='Preferred'&&x.mrtDist>p.filters.mrt)note.push('Beyond preferred MRT distance');
+let idx=current.push(g)-1;
+return `<article><div class="capF">${esc(x.district)} · ${esc(x.bedroomType)} · ${x.size.toLocaleString()} SQ FT</div><h3>${esc(x.project)}</h3>
+<strong>${money(price)}</strong> · ${money(g.psf)} psf
+${g.floorLead?'<div class="flagF">All-floor median '+money(g.floorLead)+' · Check condition, noise and facing.</div>':''}
+<small>${deals.length} resales · Latest ${ymLabel(ymOf(deals[0]))} · ${esc(g.displayFloor||p.filters.floor||'All floors')}</small>
+${Number.isFinite(x.mrtDist)?esc(x.mrtStation)+' · '+x.mrtDist+' m ('+({walk:'routed',est:'estimated',line:'straight line'}[x.mrtHow]||'check')+')':'MRT unknown'}
+<small>${r.school?esc(r.school)+' · '+(r.schoolDist??'?')+' m':'School unverified'}</small>
+<b>Fit ${fit??'—'}${fit!=null?'/100':''}</b> · ${pct(coverage)} evidence coverage
+${insightHtml(g)}
+${note.length?`<div class="flagF">${esc(note.join(' · '))}</div>`:''}
+${b?`<div class="flagF">${esc(b.status)} · ${esc(b.note)}</div>`:''}
+<details><summary>Pricing, floor bands & evidence</summary>
+<small>${esc(x.layoutName||'Exact layout unconfirmed')} · ${brCell(x)}<br>Selected range ${money(prices[0])} – ${money(prices.at(-1))}</small>
+All floors · ${money(sortedMedian(all.map(t=>t.transactionValue)))} median
+${[...bands].sort().map(([k,a])=>`<small>Floor ${esc(k)} · ${money(sortedMedian(a))} · ${a.length} sale(s)</small>`).join('')}
+${prev.length>=3&&all.length>=3?'Median change vs prior 24 months, all floors: '+pct(sortedMedian(all.map(t=>t.transactionValue))/sortedMedian(prev.map(t=>t.transactionValue))-1):'Too few sales for a prior-period comparison.'}
+<small>Different units can sell in each period. This is not a repeat-sale return.</small>
+${FD_WEIGHTS.map(([k,l])=>`${l} ${r[k]??'—'}`).join(' · ')}
+${historyTable(g)}
+<details><summary>Selected sales</summary>${deals.map(t=>`<small>${ymLabel(ymOf(t))} · ${esc(t.floorRange)} · ${money(t.transactionValue)}</small>`).join('')}</details></details>
+${evidenceView(g)}
+<div class="rowF">${button(b?'Edit note':'Save to shortlist','save',idx)}${button(p.compare.includes(key)?'Remove comparison':'Compare','compare',idx,p.compare.includes(key))}${b?button('Unsave','remove',idx):''}</div></article>`
+}
+function refresh(){
+groups();let f=p.filters,all=rows.map(g=>classify(g,f)).filter(Boolean),by={'Matches':[],'Stretch':[],'Verify':[],'Near misses':[],'Shortlist':[],'Compare sizes':[]};
+for(let g of all)if(g.miss.length<=1)by[g.category].push(g);
+by['Lower floors']=[];
+if(f.max&&(!f.floor||f.floor==='All floors'))for(let g of all){
+if(g.price<=+f.max||g.all.length<3)continue;
+for(let floor of ['01–05','06–10']){
+let z=classify(g,{...f,floor});
+if(z&&z.price<=+f.max&&!z.miss.length&&!z.check.some(t=>t!=='Fewer than 3 sales')){
+by['Lower floors'].push({...z,displayFloor:floor,floorLead:g.price});break
+}
+}
+}
+for(let g of rows){
+if(!db.board[g.key]&&!p.compare.includes(g.key))continue;
+let item=classify(g,{...f,floor:'All floors',br:'Any',q:''});
+if(!item)continue;
+if(db.board[g.key])by['Shortlist'].push(item);
+if(p.compare.includes(g.key))by['Compare sizes'].push(item)
+}
+altPool=all.filter(g=>!g.miss.length&&!g.check.length);
+let list=by[mode],order={'Largest size':g=>g.x.size,'Lowest price':g=>-g.price,'Most resales':g=>g.deals.length,'Lowest PSF':g=>-g.psf}[f.order]|| (g=>(g.fit??-1)+(g.preferred?101:0));
+list.sort((a,b)=>order(b)-order(a)||b.deals.length-a.deals.length||a.price-b.price);
+el('fModes').innerHTML=Object.entries(by).map(([k,v])=>button(k+' · '+v.length,'mode',k,k===mode)).join('');
+current=[];
+if(mode==='Lower floors')el('fModes').insertAdjacentHTML('beforeend','<small>Set a budget and select All floors. These sizes exceed budget overall but sold within budget on floors 1–5 or 6–10. Thin samples are leads only. Saving a size retains all floors.</small>');
+let shared=mode==='Shortlist'||mode==='Compare sizes';
+el('fResults').innerHTML=`<small>${ymLabel(DATA_END-23)} – ${ymLabel(DATA_END)} · ${shared?'Saved sizes use all floors, regardless of search filters.':mode==='Near misses'?'One failed limit. Project, bedroom and floor filters remain fixed.':'One result per development, bedroom count and size.'} ${f.route==='Preferred'&&f.mrt?'Profile sort puts homes within your MRT limit first.':''}</small>
+${shared?button('Print shortlist','print'):''}${mode==='Matches'?picksHtml(by.Matches):''}<div class="cardsF">${list.slice(0,limit).map(g=>card(shared?{...g,displayFloor:'All floors'}:g)).join('')||(mode==='Matches'&&by.Verify.length?`<article>No confirmed matches. ${by.Verify.length.toLocaleString()} homes under Verify may fit but need a check first, such as the bedroom count.</article>`:'<article>No results here. Change the filters or choose another view.</article>')}</div>${list.length>limit?button('Show more','more'):''}`
+}
+function action(e){
+let target=e.target.closest('[data-f]');if(!target)return;
+let {f,id}=target.dataset,g=current[+id],name;
+if(['new','copy','rename'].includes(f)){
+name=prompt('Profile or scenario name',f==='rename'?p.name:'')?.trim();if(!name)return;
+if(f==='rename'){p.name=name;persist();controls();return}
+let uid=Date.now().toString(36);db.profiles[uid]={name,filters:f==='copy'?{...p.filters}:{}};return switchTo(uid)
+}
+if(f==='delete'){
+if(!confirm('Remove this profile, its preferences and personal lists? The shortlist stays.'))return;
+for(let k of ['watchlist','compare','finder','calc'])localStorage.removeItem(prefix+k);
+delete db.profiles[db.active];if(!Object.keys(db.profiles).length)db.profiles.first={name:'My search'};
+return switchTo(Object.keys(db.profiles)[0])
+}
+if(f==='mode'){mode=id;limit=12}
+if(f==='more')limit+=12;
+if(f==='reset'){p.filters={};mode='Matches';controls()}
+if(f==='compare'){
+if(p.compare.includes(g.key))p.compare=p.compare.filter(k=>k!==g.key);
+else if(p.compare.length<4)p.compare.push(g.key);else return alert('Select up to four sizes.')
+}
+if(f==='save'){
+let old=db.board[g.key],note=prompt('Note visible to all local profiles',old?.note||'');if(note==null)return;
+let status=prompt('Stage · Shortlisted, viewing, viewed, negotiating or passed',old?.status||'Shortlisted');if(!status)return;
+db.board[g.key]={status,note}
+}
+if(f==='remove'&&confirm('Remove this size and its note?'))delete db.board[g.key];
+if(f==='print'){document.body.classList.add('print-list');addEventListener('afterprint',()=>document.body.classList.remove('print-list'),{once:true});return window.print()}
+persist();refresh()
+}
+function planner(){
+let labels=['Years held','Current value','Replacement price','One-time move costs, including duties','Current annual growth %','Replacement annual growth %','Extra yearly ownership expense','Annual return on cash %'];
+el('fPlan').innerHTML=`<small>Illustrative cash comparison in SGD. Include sale fees, duties, renovation and any extra annual costs. Assumes year-end expenses, no leverage and no final sale fees. Use Calculators for mortgage scenarios. Inputs are not saved.</small><div class="fieldsF">${labels.map((l,i)=>`<label>${l}<input type="number" step="any" id="sim${i}" value="${i===0?7:i===1||i===2?'':0}"></label>`).join('')}</div><output id="simResult"></output>`;
+el('fPlan').oninput=()=>{
+let [n,a,b,c,x,y,d,z]=labels.map((_,i)=>+el('sim'+i).value),o=el('simResult');
+if(!(Number.isInteger(n)&&n>0&&n<=60&&a>0&&b>0&&c>=0&&Math.min(x,y,z)>-100)){o.textContent='Enter positive values for both homes and 1–60 whole years.';return}
+let carry=b-a+c;for(let i=0;i<n;i++)carry=carry*(1+z/100)+d;
+let hold=a*(1+x/100)**n,move=b*(1+y/100)**n-carry,diff=move-hold;
+o.innerHTML=`<strong>${diff>=0?'Move':'Stay'} leads by ${money(Math.abs(diff))}</strong><br>Stay ${money(hold)} · Move after cash adjustment ${money(move)} · Break-even replacement growth ${hold+carry>0?pct(((hold+carry)/b)**(1/n)-1):'not required'} per year`
+}
+}
+let ready=false;
+function render(){
+if(!IS_REAL||!SCORES){el('fResults').textContent='Real transactions required. Sample data is excluded.';return}
+if(!ready){ready=true;controls();planner();advancedPlan(el);boardControls();persist();el('tab-home').addEventListener('click',action)}
+refresh()
+}
+return {render,prefix}
+
+})();
+
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('sgcondo.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('sgcondo.' + k, JSON.stringify(v)); } catch (e) { /* storage off: works for this visit only */ } },
+  get(k, d) { try { const v = localStorage.getItem(homeTab.prefix + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(homeTab.prefix + k, JSON.stringify(v)); } catch (e) { /* storage off: works for this visit only */ } },
 };
 const rowKey = r => r.project + '|' + r.bedroomType;
 const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -2288,13 +2861,21 @@ function enrichScores(S, data) {
   S.rows.forEach(r => {
     const n = brNum(r.bedroomType);
     const rr = rent.get(r.project);
-    r.rent = null; r.rentBasis = '';
+    r.rent = null; r.rentBasis = ''; r.yieldShaky = '';
     if (rr) {
       const b = n && r.bedroomType !== 'Studio' && rr[4] && rr[4][Math.min(n, 5)];
       if (b) { r.rent = b[0]; r.rentBasis = `median of ${b[1]} ${Math.min(n, 5)}${n >= 5 ? '+' : ''}-bedroom rental contracts in the last ${b[2]} months`; }
       else if (rr[1] && r.size) { r.rent = Math.round(rr[1] * r.size / 50) * 50; r.rentBasis = `${Math.round(r.size)} sq ft at the development's median $${rr[1].toFixed(2)} psf a month (${rr[2]} contracts)`; }
     }
     r.grossYield = r.rent && r.price ? r.rent * 12 / r.price : null;
+    // A yield is only scored when the rented and sold homes are alike and there are enough of both.
+    if (r.grossYield != null) {
+      const byBr = rr && n && r.bedroomType !== 'Studio' && rr[4] && rr[4][Math.min(n, 5)];
+      r.yieldShaky = r.sales < 5 ? 'fewer than 5 sales'
+        : byBr && byBr[1] < 8 ? 'fewer than 8 rental contracts'
+        : byBr && byBr[3] && r.size && Math.abs(byBr[3] / r.size - 1) > 0.2 ? 'rented homes differ in size from those sold'
+        : r.grossYield > 0.065 ? 'unusually high' : '';
+    }
     const a = amMap.get(r.project);
     if (a) {
       r.school = a[A.school] || null; r.schoolDist = num(a[A.school_m]); r.schools1k = num(a[A.schools_1km]); r.schools2k = num(a[A.schools_2km]);
@@ -2307,9 +2888,9 @@ function enrichScores(S, data) {
     r.layout = f ? f[2] : null;
     r.layoutNote = f ? `Experimental. ${f[3]} unit type${f[3] > 1 ? 's' : ''} reviewed${f[5] ? ': ' + f[5] : ''}.` : '';
   });
-  const ys = S.rows.filter(r => r.grossYield != null).map(r => r.grossYield).sort((a, b) => a - b);
+  const ys = S.rows.filter(r => r.grossYield != null && !r.yieldShaky).map(r => r.grossYield).sort((a, b) => a - b);
   const rank = v => { let lo = 0, hi = ys.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ys[m] < v) lo = m + 1; else hi = m; } return lo; };
-  S.rows.forEach(r => { r.yieldScore = r.grossYield == null || ys.length < 2 ? null : clampScore(100 * rank(r.grossYield) / (ys.length - 1)); });
+  S.rows.forEach(r => { r.yieldScore = r.grossYield == null || r.yieldShaky || ys.length < 2 ? null : clampScore(100 * rank(r.grossYield) / (ys.length - 1)); });
   S.index = new Map(S.rows.map(r => [rowKey(r), r]));
 }
 
@@ -2374,9 +2955,10 @@ function needReal(panel) {
 // ══════════════════════════════════════════════════════
 //  TABS
 // ══════════════════════════════════════════════════════
-const TABS = ['market', 'scores', 'finder', 'compare', 'watch', 'calc', 'backtest'];
+const TABS = ['home','market', 'scores', 'finder', 'compare', 'watch', 'calc', 'backtest'];
 let currentTab = 'market';
 function renderTab(id) {
+  if(id==="home") return homeTab.render();
   if (id === 'scores') renderScores();
   else if (id === 'finder') renderFinder();
   else if (id === 'compare') renderCompare();
@@ -2394,7 +2976,7 @@ function showTab(id, fromHash) {
   });
   TABS.forEach(t => { document.getElementById('tab-' + t).hidden = t !== id; });
   document.getElementById('filters-card').hidden = !(id === 'market' || id === 'scores');
-  if (!fromHash && location.hash.slice(1) !== id) history.replaceState(null, '', id === 'market' ? location.pathname + location.search : '#' + id);
+  if (!fromHash && location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
   renderTab(id);
 }
 function initTabs() {
@@ -2411,7 +2993,7 @@ function initTabs() {
   });
   window.addEventListener('hashchange', () => showTab(location.hash.slice(1), true));
   refreshCounts();
-  showTab(location.hash.slice(1) || 'market', true);
+  showTab(location.hash.slice(1) || 'home', true);
 }
 
 // ══════════════════════════════════════════════════════
@@ -2514,7 +3096,7 @@ function renderFinder() {
       <td>${r.bedroomType}</td>
       <td class="num" title="${r.sales} sales; typical size ${Math.round(r.size).toLocaleString()} sq ft">${fmtM(r.price)}</td>
       <td class="num">${fmtP(r.psf)}</td>
-      <td class="num" title="${escAttr(r.rent ? `Rent about ${fmtP(r.rent)} a month: ${r.rentBasis}.` : 'No rental contracts found.')}">${fmtPct(r.grossYield)}</td>
+      <td class="num" title="${escAttr(r.rent ? `Rent about ${fmtP(r.rent)} a month: ${r.rentBasis}.${r.yieldShaky ? ` Rough figure, not scored: ${r.yieldShaky}.` : ''}` : 'No rental contracts found.')}">${fmtPct(r.grossYield)}</td>
       <td>${scoreChip(r.value, '', r.diff == null ? '' : `${fmtSigned(r.diff, 0)} against similar sales`)}</td>
       <td>${scoreChip(r.liquidity, '', '')}</td>
       <td>${scoreChip(r.age, r.ageYears == null ? '' : r.ageYears < 0 ? `TOP ${r.completion}` : `${r.completionSrc === 'facts' ? '' : '~'}${r.ageYears}y`, '')}</td>
@@ -2611,7 +3193,7 @@ function renderCompare() {
   }
   table.innerHTML = html + '</tbody>';
   // Quarterly median PSF chart.
-  const wrap = document.getElementById('cmp-chart-wrap');
+  const wrap = document.getElementById('cmp-chart-wrap'); if(!window.Chart){wrap.hidden=true;return}
   const series = items.map(it => {
     const by = new Map();
     (SALES_BY_KEY.get(it.k) || []).forEach(s => { const q = Math.floor(s.t / 3); if (!by.has(q)) by.set(q, []); by.get(q).push(s.psf); });
@@ -2857,11 +3439,11 @@ let calcBuilt = false;
 function runCalcs() {
   if (!calcBuilt) {
     calcBuilt = true;
-    const saved = store.get('calc', {});
+    const saved = {};
     CALC_INPUTS().forEach(i => { if (saved[i.id] != null) i.value = saved[i.id]; });
     document.getElementById('tab-calc').addEventListener('input', e => {
       if (!e.target.closest('.calc-in')) return;
-      const s = {}; CALC_INPUTS().forEach(i => { s[i.id] = i.value; }); store.set('calc', s);
+      const s = {}; CALC_INPUTS().forEach(i => { s[i.id] = i.value; }); /* session only */
       runCalcs();
     });
     document.querySelectorAll('.calc-tab').forEach(t => t.addEventListener('click', () => {
@@ -2874,7 +3456,7 @@ function runCalcs() {
       const price = Math.round(r.price / 1000) * 1000;
       ['ci-price', 'cy-price', 'cs-value'].forEach(id => { document.getElementById(id).value = price; });
       if (r.rent) { document.getElementById('ci-rent').value = r.rent; document.getElementById('cy-rent').value = r.rent; }
-      const s = {}; CALC_INPUTS().forEach(i => { s[i.id] = i.value; }); store.set('calc', s);
+      const s = {}; CALC_INPUTS().forEach(i => { s[i.id] = i.value; }); /* session only */
       runCalcs();
     });
   }
@@ -2950,7 +3532,7 @@ function runBacktest() {
       `<p class="tool-note">Median move of the rows tested, by segment (the benchmark): ${Object.entries(segMove).map(([s, v]) => `${s} ${fmtSigned(v)}`).join(' · ')}.</p>`;
     const wrap = document.getElementById('bt-chart-wrap'); wrap.hidden = false;
     kill('bt');
-    CH.bt = new Chart(document.getElementById('c-backtest').getContext('2d'), {
+    if(!window.Chart)return; CH.bt = new Chart(document.getElementById('c-backtest').getContext('2d'), {
       type: 'bar',
       data: { labels: ['Lowest fifth', 'Second', 'Middle', 'Fourth', 'Highest fifth'],
               datasets: [{ label: 'Median move against the segment', data: groups.map(g => { const e = g.filter(p => p.ex != null).map(p => p.ex); return e.length ? +(sortedMedian(e) * 100).toFixed(2) : null; }),

@@ -8,6 +8,7 @@ A dashboard of Singapore private condo and EC transactions from the URA Data Ser
 
 | Tab | What it does |
 |---|---|
+| Find a home | The opening tab. Search by budget, bedrooms, size, MRT walk, school and floor. Gives top picks, reasons for and against each home, a price guide and similar homes for less, plus a shortlist (file export and import), asking-price check and a stay-or-move model. Browser only. |
 | Market | KPIs, charts and every transaction, with multi-select filters (district, bedrooms, MRT distance, size, year, month, tenure, segment, sale type, property type, project). |
 | Scores | Each development × bedroom type with 3+ sales in 24 months, scored 0–100 for value against similar sales, liquidity, age and MRT distance, plus an experimental layout score. |
 | Finder | Criteria that all start empty (budget, bedrooms, area, tenure, lease, age, MRT, primary school, yield) and adjustable weights. Saved in the visitor's browser only. |
