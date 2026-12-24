@@ -8,14 +8,13 @@ A dashboard of Singapore private condo and EC transactions from the URA Data Ser
 
 | Tab | What it does |
 |---|---|
-| Find a home | The opening tab. Search by budget, bedrooms, size, MRT walk, school and floor. Gives top picks, reasons for and against each home, a price guide and similar homes for less, plus a shortlist (file export and import), asking-price check and a stay-or-move model. Browser only. |
+| Find a home | The opening tab. Search by budget, bedrooms, area, tenure, lease, age, size, MRT walk, school, yield and floor, as cards or a table. Each home has a buy case (fair value, attractive entry price, exit potential, main risks, asking-price check), reasons it stands out and similar homes for less. Also a shortlist (file export and import) and a stay-or-move model. Browser only. |
 | Market | KPIs, charts and every transaction, with multi-select filters (district, bedrooms, MRT distance, size, year, month, tenure, segment, sale type, property type, project). |
 | Scores | Each development × bedroom type with 3+ sales in 24 months, scored 0–100 for value against similar sales, liquidity, age and MRT distance, plus an experimental layout score. |
-| Finder | Criteria that all start empty (budget, bedrooms, area, tenure, lease, age, MRT, primary school, yield) and adjustable weights. Saved in the visitor's browser only. |
-| Compare | Up to 4 developments side by side, with schools, amenities, rent, yield and a quarterly PSF chart. |
+| Compare | Up to 6 homes side by side, each as one exact size or all sizes of a bedroom type: buy case, prices, rent, schools, amenities and a quarterly PSF chart. |
 | Watchlist | Developments a visitor saves, and how their prices move after. Browser only. |
 | Calculators | Buy-and-hold return (stamp duties, mortgage, seller's stamp duty), rental yield (property tax), sell or keep. |
-| Backtest | Scores as they would have been at an earlier date, against how prices moved after. |
+| Backtest | Scores as they would have been at an earlier date against later price moves, and how close past fair values came to the resales that followed. |
 
 ## Files
 
@@ -24,7 +23,7 @@ The dashboard is `FetchURA/index.html` plus the data files next to it. (The `ind
 | File | Built by | From |
 |---|---|---|
 | `ura_data.js` | `FetchURA/FetchUraData.ps1` | URA private residential transactions. **Not in the repo** (18 MB; fetch your own). |
-| `bedroom_map.js` | `bedroom-data/bedroom_data.js` | Floor-plan and listing bedroom counts by project and size (`bedroom-data/*.csv`). |
+| `bedroom_map.js` | `bedroom-data/bedroom_data.js` | Bedroom counts by project and size: floor plans and listings (`bedroom-data/*.csv`), then URA rental contracts (counts only; the contracts are not in the repo). |
 | `mrt_distance.js` | `location-data/location_data.js walk`, then `build` | URA project coordinates, LTA MRT exits (data.gov.sg), OneMap walking routes. |
 | `amenity_distance.js` | same | OpenStreetMap (ODbL) and MOE's school directory (data.gov.sg). |
 | `project_facts.js` | `project-data/facts.js` | Unit counts and completion years (`project-data/project_facts.csv`). |

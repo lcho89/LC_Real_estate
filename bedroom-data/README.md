@@ -19,13 +19,23 @@ Bedroom counts from floor plans, by project and exact size, for the dashboard in
    It refuses to write if any row is invalid.
 4. Test the dashboard locally, then publish `../FetchURA/` (`bedroom_map.js` is one of its files).
 
+## Where a count comes from (in this order)
+
+1. **Floor plan or listing**: `bedroom_map.csv`, or a floor-range rule.
+2. **URA rental contracts**: `build` reads `../FetchURA/ura_rentals.js`. Contracts state the
+   bedrooms and a 100 sq ft size band. A size takes the count when 3 or more contracts are at
+   least 80% the same, or 2 contracts agree. Sizes with disputed plans are settled only if the
+   contracts back one of the disputed counts.
+3. **Size estimate**: cut-offs fitted to the known homes by lease start, for the rest.
+
+`build` prints how often 2 matches the floor plans and how often 3 is right on developments
+held out of the fit. On 23 December 2026: 91.2% of sales had a known count (61.3% before
+rental contracts), 2 matched plans for 98.3% of sales, and 3 was right for 81.6% (the old fixed
+bands: 62.9%). The output holds counts only, not the contracts.
+
 ## In the dashboard
 
-A sale whose project and exact size are in the lookup takes the floor-plan bedroom count,
-and the table marks it `plan` or `listing`. Hover over the label to see the layout and what
-the size estimate had said. Sizes where sources disagree are marked `?` and keep the size
-estimate, unless a floor-range rule covers that sale's floor band. The **Bedroom Count From** filter limits any view to floor-plan counts. The banner
-shows coverage. Without `bedroom_map.js` the dashboard behaves exactly as before.
+Hover over a bedroom count to see where it came from. Sizes where sources disagree keep the size estimate. **Bedroom count from** in Find a home limits a search to floor plans, or to plans and contracts. The banner shows coverage. Without `bedroom_map.js` every count is a guess from fixed size bands.
 
 ## Review notes, 21 December 2026
 
