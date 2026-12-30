@@ -11,10 +11,10 @@ A dashboard of Singapore private condo and EC transactions from the URA Data Ser
 | Find a home | The opening tab. Search by budget, bedrooms, area, tenure, lease, age, size, MRT walk, school, yield and floor, as cards or a table. Each home has a buy case (fair value, attractive entry price, exit potential, main risks, asking-price check), reasons it stands out and similar homes for less. Also a shortlist (file export and import) and a stay-or-move model. Browser only. |
 | Market | KPIs, charts and every transaction, with multi-select filters (district, bedrooms, MRT distance, size, year, month, tenure, segment, sale type, property type, project). |
 | Scores | Each development × bedroom type with 3+ sales in 24 months, scored 0–100 for value against similar sales, liquidity, age and MRT distance, plus an experimental layout score. |
-| Compare | Up to 6 homes side by side, each as one exact size or all sizes of a bedroom type: buy case, prices, rent, schools, amenities and a quarterly PSF chart. |
+| Compare | Up to 6 homes side by side, each as one exact size or all sizes of a bedroom type, on all floors or one floor band: buy case, prices, rent, schools, amenities and a quarterly PSF chart. |
 | Watchlist | Developments a visitor saves, and how their prices move after. Browser only. |
 | Calculators | Buy-and-hold return (stamp duties, mortgage, seller's stamp duty), rental yield (property tax), sell or keep. |
-| Backtest | Scores as they would have been at an earlier date against later price moves, and how close past fair values came to the resales that followed. |
+| Backtest | Scores as they would have been at an earlier date (without MRT, as past station openings are not recorded) against later price moves, and how close past fair values came to the resales that followed. |
 
 ## Files
 
